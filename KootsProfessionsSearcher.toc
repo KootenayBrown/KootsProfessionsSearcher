@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: Koot's Professions Searcher
+## Notes: Search the open profession by the crafted item's required level, and see which items you can use.
+## Author: Kootenay Brown
+## Version: 1.0.0
+## IconTexture: Interface\Icons\INV_Misc_Spyglass_02
+## SavedVariables: KootsProfessionsSearcherDB
+
+KootsProfessionsSearcher.lua

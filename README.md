@@ -1,0 +1,70 @@
+# Koot's Professions Searcher
+
+Created by **Kootenay Brown**
+
+Search the recipes of the profession you have open by the crafted item's **Requires Level**, and see which ones you can actually use. Made for World of Warcraft: Forever.
+
+## How to use
+
+1. Open a profession (for example Leatherworking). A spyglass tab appears on the right edge of the Professions window, below the other tabs. Click it to show or hide the search panel. The panel remembers: if you closed it with the tab, it stays closed until you click the tab again. The X on the panel only closes it for now.
+2. Type a level in the box:
+   - `17` items that require level 17
+   - `15-30` a range
+   - A number always means **player level**. Items with no level requirement count as level 1, so they show in any search that starts at 1 (like `1-58`).
+   - Add words to match names: `17 cloak`
+   - Click **Search** (or press Enter). With the box empty, Search looks for 1 to your level.
+   - **Clear** (next to Search) empties the box and sets every option back to its default (Learned only on, everything else off).
+3. A gold star marks recipes you have starred as favorites in the Professions window. It only mirrors the main window: set and remove favorites with the star there. The **Favorites** button shows only your starred recipes (click it again, or pick a type, to go back).
+4. Hover a result to see a small compare popup beside the panel: the item's stats, what you currently have equipped in that slot, and what changes if you equip it (or "You can't wear Mail armor" when you can't).
+5. Click a result to open that recipe in the Professions window. The row is highlighted in gold.
+6. Pick a recipe in the Professions window and the panel highlights it too and scrolls to it, without changing your search or filters.
+
+Every matching item is listed, however many there are. The scroll bar only shows when the list is longer than the panel.
+
+## Options
+
+- **Learned only** (on by default): only recipes you know. Turn it off to see recipes you haven't learned yet (shown faded).
+- **Usable by me:** hides items you can't use: armor your character has no skill for (for example mail on a druid, checked from your armor skills) and anything the game marks red on the item, such as weapons you can't use or class-only items. Items above your level stay listed, with "Lvl" in red. Gear that needs a profession skill you don't have (engineering goggles) is hidden, since you can't wear it. Other items that need a skill stay listed, since a skill line doesn't always mean you can't use the item (a blacksmith applies Mithril Spurs for you).
+- **Gear only:** hides reagents, bags and other items you don't equip.
+- **Type buttons (All, Cloth, Leather, Mail, Plate, Weapons, Other):** show one kind of item. Only the types the open profession makes are shown, for example Leather and Mail for Leatherworking, or Mail, Plate and Weapons for Blacksmithing. Cloaks, kits, stones, potions and reagents are under Other. Your choice is remembered per profession.
+- **Sort ^ / Sort v:** sort by required level, low to high or high to low. Items with the same level are sorted by profession skill, then name.
+
+**Gathering and camp items** (Skinning, Herbalism, Mining and so on) have no player level but need a profession skill, for example "Requires Skinning (20)". Those rows show **Skill 20** instead of Lvl.
+
+**Requirement tags** on each row:
+- **Lvl 58**: the player level needed. Red when it's above your level.
+- **Skill 215**: the profession skill needed. In your own window it's red when your skill is too low. In someone else's window it's yellow, meaning it needs a crafter with that skill.
+- **Lvl 40 Skill 215**: an item that needs both.
+- **Any**: no requirement at all.
+
+Hover a skill item for details: "Needs Blacksmithing 215" plus whether you have it. In someone else's window it also says whether you have that profession (and your skill if you do) and shows the crafter's skill, for example "Holy Frostnugget: Blacksmithing 300".
+
+## Another player's profession
+
+Open someone else's profession (a linked recipe list or a guild member's) and the panel works the same way, kept simple:
+
+- The top bar shows their name and the profession, for example "Dalymer - Leatherworking".
+- Only the recipes they know are listed, so **Learned only** is hidden.
+- **Favorites** and the stars are hidden: those are your own flags.
+- It starts with an empty search and **Usable by me** on, so you see what they can make that you can use. Click it off to see everything they know. **Clear** goes back to these defaults.
+- Nothing you change there touches your own saved setup. When you open your own profession again, your search and filters are back.
+
+Works with every crafting profession. In Enchanting, the items Enchanters make (rods, oils, wands and so on) are listed. Enchant spells put on gear don't make an item, so they aren't.
+
+The top bar shows the open profession. The addon name and version are shown at the bottom left of the panel.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/kps` | Show or hide the panel (same as the tab) |
+| `/kps <search>` | Search, for example `/kps 17` or `/kps 15-30 boots` |
+| `/kps help` | List commands in chat |
+
+## What it is and isn't
+
+- **It is** a search of the profession you have open, using the game's own recipe and item data.
+- **It isn't** a recipe database: it only sees the profession window you have open, and unlearned recipes only when "Learned only" is off.
+- Enchant spells and other recipes that don't make an item aren't listed.
+- Your search and filter settings are shared by all characters on your account.
+- The first search in a profession may take a second while the game loads item details. Items the game never sends (recipes that don't exist in Forever) are left out after a few seconds.
