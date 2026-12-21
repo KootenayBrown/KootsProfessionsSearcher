@@ -360,6 +360,7 @@ f:SetPoint("CENTER")
 f:SetFrameStrata("HIGH")
 f:SetBackdrop(PANEL)
 f:SetBackdropColor(BG[1], BG[2], BG[3], BG[4])
+
 f:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
 f:SetClampedToScreen(true)
 f:EnableMouse(true)
@@ -504,6 +505,8 @@ local SkillColor
 local SetSelected
 local RenderRows
 local selectedID -- the recipe picked here or in the Professions window
+local pinned -- the result whose popup stays up after a click (its materials can be clicked)
+local Unpin
 
 -- Show a recipe in the Professions window. First pick it in the window's own
 -- recipe list (instant, no server wait); if that window part isn't there,
@@ -590,6 +593,8 @@ local function Row(i)
         if self.res then
             SetSelected(self.res.recipeID, false)
             SelectInWindow(self.res.recipeID)
+            pinned = self.res -- keep its popup up so the materials can be clicked
+            ShowCompare(self.res)
         end
     end)
     rows[i] = r
@@ -602,6 +607,7 @@ local function ApplyView()
     local other, name = OtherPlayer()
     if other == viewingOther and name == otherName and st then return end
     viewingOther, otherName = other, name
+    Unpin()
     if other then
         wipe(lv) -- fresh, temporary settings for each look at someone else's profession
         -- learnedOnly stays on: their list shows only what they know.
@@ -818,6 +824,7 @@ mineBtn:SetScript("OnEnter", function(self)
 end)
 mineBtn:SetScript("OnLeave", GameTooltip_Hide)
 clearBtn:SetScript("OnClick", function()
+    Unpin()
     box:ClearFocus()
     box:SetText("")
     st.query = ""
@@ -1005,6 +1012,7 @@ cmp:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
 cmp:SetClampedToScreen(true)
 cmp:Hide()
 local cmpLines = {}
+local cmpRight = {} -- right-aligned text on a line (material counts)
 local function CmpLine(i)
     if cmpLines[i] then return cmpLines[i] end
     local fs = cmp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -1013,7 +1021,98 @@ local function CmpLine(i)
     fs:SetJustifyH("LEFT")
     fs:SetWordWrap(false)
     cmpLines[i] = fs
+    local rt = cmp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    rt:SetPoint("TOPRIGHT", -10, -8 - (i - 1) * 14)
+    rt:SetJustifyH("RIGHT")
+    rt:Hide()
+    cmpRight[i] = rt
     return fs
+end
+
+-- Close button: only on a pinned popup
+local cmpClose = CreateFrame("Button", nil, cmp, "UIPanelCloseButton")
+cmpClose:SetSize(20, 20)
+cmpClose:SetPoint("TOPRIGHT", 2, 2)
+cmpClose:SetScript("OnClick", function() Unpin() end)
+cmpClose:Hide()
+cmp:SetScript("OnHide", function() pinned = nil cmp.res = nil end)
+
+----------------------------------------------------------------------
+-- Materials: what a recipe needs, what you have (bags, and bank from
+-- anywhere), and clicking one searches the Auction House for it.
+----------------------------------------------------------------------
+local GetCount = (C_Item and C_Item.GetItemCount) or GetItemCount
+local matCache = {} -- recipeID -> { { itemID, need }, ... }; recipes don't change
+local function Materials(recipeID)
+    if matCache[recipeID] then return matCache[recipeID] end
+    local list = {}
+    local ok, schem = pcall(C_TradeSkillUI.GetRecipeSchematic, recipeID, false)
+    if ok and schem and schem.reagentSlotSchematics then
+        for _, slot in ipairs(schem.reagentSlotSchematics) do
+            local r = slot.reagents and slot.reagents[1]
+            if slot.required ~= false and r and r.itemID and (slot.quantityRequired or 0) > 0 then
+                list[#list + 1] = { itemID = r.itemID, need = slot.quantityRequired }
+            end
+        end
+        matCache[recipeID] = list -- only kept when the game answered
+    end
+    return list
+end
+
+-- items the open profession's owner already knows how to make
+local function Makes()
+    local t = {}
+    for _, rec in ipairs(snap.list) do if rec.learned then t[rec.itemID] = true end end
+    return t
+end
+
+local function SearchAH(name)
+    if AuctionHouseFrame and AuctionHouseFrame:IsShown() and AuctionHouseFrame.SearchBar then
+        local sb = AuctionHouseFrame.SearchBar
+        if sb.SearchBox then sb.SearchBox:SetText(name) end
+        if sb.StartSearch then pcall(sb.StartSearch, sb) end
+        return true
+    elseif AuctionFrame and AuctionFrame:IsShown() and BrowseName then -- older Auction House
+        BrowseName:SetText(name)
+        if BrowseSearchButton then BrowseSearchButton:Click() end
+        return true
+    end
+end
+
+local matBtns = {}
+local function MatButton(i)
+    if matBtns[i] then return matBtns[i] end
+    local b = CreateFrame("Button", nil, cmp)
+    b:SetHeight(14)
+    b:SetPoint("TOPLEFT", 6, -8 - (i - 1) * 14)
+    b:SetPoint("RIGHT", -6, 0)
+    b:RegisterForClicks("LeftButtonUp")
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.12)
+    b:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if GameTooltip.SetItemByID then GameTooltip:SetItemByID(self.itemID) end
+        if pinned then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine("Click: search the Auction House", 0.6, 0.8, 1)
+            GameTooltip:AddLine("Shift-click: link it in chat", 0.6, 0.8, 1)
+        end
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", GameTooltip_Hide)
+    b:SetScript("OnClick", function(self)
+        local name, link = GetItemInfo(self.itemID)
+        name = name or self.name
+        if IsModifiedClick("CHATLINK") then
+            if link and ChatEdit_InsertLink then ChatEdit_InsertLink(link) end
+            return
+        end
+        if not name then return end
+        if not SearchAH(name) then Print("open the Auction House, then click " .. name .. " to search for it.") end
+    end)
+    matBtns[i] = b
+    return b
 end
 
 -- the equipped item in this slot (for rings, trinkets and one-hand weapons:
@@ -1036,6 +1135,9 @@ end
 function ShowCompare(res) -- assigns the local declared above
     local d = res.d
     local n = 0
+    local isPinned = pinned and pinned.recipeID == res.recipeID
+    for _, b in ipairs(matBtns) do b:Hide() end
+    for _, rt in ipairs(cmpRight) do rt:Hide() end
     local function add(text, r, g, b)
         n = n + 1
         local fs = CmpLine(n)
@@ -1101,25 +1203,79 @@ function ShowCompare(res) -- assigns the local declared above
             end
         end
     end
+    -- Materials: have / need. Green: enough in your bags. Yellow: enough with your bank. Red: short.
+    local mats = Materials(res.recipeID)
+    local loading = false
+    if #mats > 0 then
+        add(" ")
+        add("Materials (have / need):", GOLD[1], GOLD[2], GOLD[3])
+        local makes = Makes()
+        for _, m in ipairs(mats) do
+            local name, _, quality = GetItemInfo(m.itemID)
+            if not name then
+                loading = true
+                if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(m.itemID) end
+            end
+            local bags = GetCount(m.itemID) or 0
+            local total = GetCount(m.itemID, true) or bags
+            local tag = makes[m.itemID] and (viewingOther and " (they make)" or " (you make)") or ""
+            local qc = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality or 1]
+            if tag ~= "" then tag = "|cff999999" .. tag .. "|r" end
+            add("  " .. (name or "Loading...") .. tag, qc and qc.r or 1, qc and qc.g or 1, qc and qc.b or 1)
+            local rt = cmpRight[n]
+            local count = bags .. " / " .. m.need
+            if total > bags then count = "|cff999999(+" .. (total - bags) .. " bank)|r " .. count end
+            rt:SetText(count)
+            if bags >= m.need then rt:SetTextColor(0.3, 1, 0.3)
+            elseif total >= m.need then rt:SetTextColor(1, 0.85, 0.2)
+            else rt:SetTextColor(1, 0.35, 0.35) end
+            rt:Show()
+            cmpLines[n]:SetPoint("RIGHT", rt, "LEFT", -6, 0) -- the name stops before the count
+            local b = MatButton(n)
+            b.itemID, b.name = m.itemID, name
+            b:SetShown(isPinned)
+        end
+    end
     add(" ")
-    add("Click to open this recipe.", 0.6, 0.6, 0.6)
+    if isPinned then
+        add(#mats > 0 and "Click a material to search the AH." or "Pinned. Click X to close.", 0.6, 0.8, 1)
+    else
+        add("Click: open this recipe and pin this.", 0.6, 0.6, 0.6)
+    end
     for i = n + 1, #cmpLines do cmpLines[i]:Hide() end
+    -- lines that aren't material lines run to the right edge again
+    for i = 1, n do if not cmpRight[i]:IsShown() then cmpLines[i]:SetPoint("RIGHT", cmp, "RIGHT", -10, 0) end end
+    cmpClose:SetShown(isPinned)
+    cmp:EnableMouse(isPinned and true or false)
     cmp:SetHeight(16 + n * 14)
     cmp:ClearAllPoints()
     cmp:SetPoint("TOPLEFT", f, "TOPRIGHT", 4, 0)
+    cmp.res = res
     cmp:Show()
+    if loading and (res.matTries or 0) < 20 then -- item names still coming from the server: try again shortly
+        res.matTries = (res.matTries or 0) + 1
+        C_Timer.After(0.3, function() if cmp:IsShown() and cmp.res == res then ShowCompare(res) end end)
+    end
 end
 
-function HideCompare() cmp:Hide() end -- assigns the local declared above
-f:HookScript("OnHide", HideCompare)
+-- Leaving a row: back to the pinned popup if there is one, otherwise hide
+function HideCompare() -- assigns the local declared above
+    if pinned and f:IsShown() then ShowCompare(pinned) else cmp:Hide() end
+end
+function Unpin() -- assigns the local declared above
+    pinned = nil
+    cmp:Hide()
+end
+f:HookScript("OnHide", function() Unpin() end)
 
 ----------------------------------------------------------------------
 -- Events
 ----------------------------------------------------------------------
+local tradeOpen = false -- a Professions window is open
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE",
     "TRADE_SKILL_DATA_SOURCE_CHANGED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
-    "TRADE_SKILL_FAVORITES_CHANGED" }) do
+    "TRADE_SKILL_FAVORITES_CHANGED", "BAG_UPDATE_DELAYED" }) do
     pcall(ev.RegisterEvent, ev, e) -- an event this client doesn't have is skipped
 end
 ev:SetScript("OnEvent", function(_, event, arg1, arg2)
@@ -1136,6 +1292,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
     elseif not db then
         return
     elseif event == "TRADE_SKILL_SHOW" then
+        tradeOpen = true
         snap.valid = false
         scroll:SetVerticalScroll(0)
         otherName = "?" -- re-check whose profession this is
@@ -1144,6 +1301,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
             if db.open then ShowPanel() else Dock() end
         end)
     elseif event == "TRADE_SKILL_CLOSE" then
+        tradeOpen = false
         snap.valid = false
         f:Hide()
         tab:Hide()
@@ -1161,7 +1319,10 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
         wipe(cache) -- usable items change with level and new armor skills
         wipe(wearCache)
         if f:IsShown() then Queue() end
+    elseif event == "BAG_UPDATE_DELAYED" then -- material counts changed
+        if cmp:IsShown() and cmp.res then ShowCompare(cmp.res) end
     elseif event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then -- another profession opened
+        Unpin()
         snap.valid = false
         scroll:SetVerticalScroll(0) -- a different profession starts at the top
         if f:IsShown() then Dock() Queue() end
@@ -1191,3 +1352,136 @@ SlashCmdList.KOOTSPROFESSIONSSEARCHER = function(msg)
     end
     SetOpen(not f:IsShown())
 end
+
+----------------------------------------------------------------------
+-- Koot's Addons: the shared minimap button, its menu and the Options pages
+----------------------------------------------------------------------
+local LOGO = "Interface\\AddOns\\KootsProfessionsSearcher\\Logo"
+local NOTE = "Opens your profession, with the search panel beside it."
+local NO_WINDOW = { [356] = true, [794] = true } -- Fishing and Archaeology have no recipe window
+
+-- your professions that have a recipe window
+local function MyProfessions()
+    local list = {}
+    if not (GetProfessions and GetProfessionInfo) then return list end
+    local t = { GetProfessions() }
+    for i = 1, 5 do
+        if t[i] then
+            local ok, name, icon, _, _, _, _, line = pcall(GetProfessionInfo, t[i])
+            if ok and name and line and not NO_WINDOW[line] then list[#list + 1] = { name = name, icon = icon, line = line } end
+        end
+    end
+    return list
+end
+
+-- After a profession is picked: the search panel opens with the window.
+-- If the window hasn't opened a second later, say so.
+local function AfterPick(p)
+    db.open = true
+    C_Timer.After(1, function()
+        if not tradeOpen then Print(p.name .. " didn't open. Open it from your spellbook: the search panel opens beside it.") end
+    end)
+end
+
+-- A list of your professions at the mouse. Each entry is a secure spell button:
+-- clicking it is the same as clicking the profession in your spellbook, which
+-- is the only way the game lets an addon open a profession.
+local chooser
+local function ChooseProfession(list)
+    if InCombatLockdown() then Print("can't open a profession during combat.") return end
+    if not chooser then
+        chooser = CreateFrame("Frame", "KootsProfessionsSearcherChooser", UIParent, "BackdropTemplate")
+        chooser:SetFrameStrata("DIALOG")
+        chooser:SetClampedToScreen(true)
+        chooser:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+        chooser:SetBackdropColor(BG[1], BG[2], BG[3], 0.97)
+        chooser:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 0.9)
+        chooser:EnableMouse(true)
+        chooser.title = chooser:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        chooser.title:SetPoint("TOPLEFT", 8, -7)
+        chooser.title:SetText("Open which profession?")
+        chooser.rows = {}
+        chooser:SetScript("OnUpdate", function(self, elapsed) -- closes when the mouse stays away
+            if InCombatLockdown() then return end
+            if self:IsMouseOver() then self.away = 0 else
+                self.away = (self.away or 0) + elapsed
+                if self.away > 1.5 then self:Hide() end
+            end
+        end)
+        -- the list has spell buttons, which can't be hidden during combat: close it as combat starts
+        chooser:RegisterEvent("PLAYER_REGEN_DISABLED")
+        chooser:SetScript("OnEvent", function(self) self:Hide() end)
+    end
+    for i, p in ipairs(list) do
+        local row = chooser.rows[i]
+        if not row then
+            row = CreateFrame("Button", "KootsProfessionsSearcherChooserRow" .. i, chooser, "SecureActionButtonTemplate")
+            row:SetHeight(20)
+            row:SetPoint("TOPLEFT", 4, -22 - (i - 1) * 20)
+            row:SetPoint("TOPRIGHT", -4, -22 - (i - 1) * 20)
+            row:RegisterForClicks("AnyUp", "AnyDown") -- the spell fires once, on up or down per the game's setting
+            row:SetAttribute("type", "spell")
+            row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+            row.icon = row:CreateTexture(nil, "ARTWORK")
+            row.icon:SetSize(16, 16)
+            row.icon:SetPoint("LEFT", 4, 0)
+            row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            row.text:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+            row:HookScript("OnClick", function(self, _, down)
+                if down == false or down == nil then -- once per click
+                    if self.prof then AfterPick(self.prof) end
+                    if not InCombatLockdown() then chooser:Hide() end
+                end
+            end)
+            chooser.rows[i] = row
+        end
+        row.prof = p
+        row:SetAttribute("spell", p.name)
+        row.icon:SetTexture(p.icon)
+        row.text:SetText(p.name)
+        row:Show()
+    end
+    for i = #list + 1, #chooser.rows do chooser.rows[i]:Hide() end
+    chooser:SetSize(180, 28 + #list * 20)
+    local x, y = GetCursorPosition()
+    local sc = UIParent:GetEffectiveScale()
+    chooser:ClearAllPoints()
+    chooser:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / sc - 10, y / sc + 10)
+    chooser.away = 0
+    chooser:Show()
+end
+
+-- the Koot's menu and the game's addon menu: pick a profession to open (the panel comes with it),
+-- or show/hide the panel if a Professions window is already open
+local function Toggle()
+    if tradeOpen then SetOpen(not f:IsShown()) return end
+    local list = MyProfessions()
+    if #list == 0 then Print("you don't have a profession with a recipe window yet.")
+    else ChooseProfession(list) end -- even with one: opening it needs your click on the list
+end
+
+KootsHub:Register({
+    id = ADDON,
+    title = "Koot's Professions Searcher",
+    version = VERSION,
+    logo = LOGO,
+    icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
+    notes = "Search the open profession by the crafted item's required level, and see which items you can use.",
+    slash = { "/kps  show or hide the search panel", "/kps <search>  search, for example /kps 17 or /kps 15-30 boots", "/kps help  commands" },
+    onClick = Toggle,
+    note = NOTE,
+    getDB = function() return db end,
+})
+
+-- The game's addon menu beside the minimap (set in the .toc)
+function KootsProfessionsSearcher_OnCompartmentClick(_, button)
+    if button == "RightButton" then KootsHub:OpenOptions(ADDON) else Toggle() end
+end
+function KootsProfessionsSearcher_OnCompartmentEnter(_, frame)
+    GameTooltip:SetOwner(frame, "ANCHOR_LEFT")
+    GameTooltip:AddLine("Koot's Professions Searcher")
+    GameTooltip:AddLine("Left-click: open your profession and the search panel", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine("Right-click: options", 0.8, 0.8, 0.8)
+    GameTooltip:Show()
+end
+function KootsProfessionsSearcher_OnCompartmentLeave() GameTooltip:Hide() end

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0
+
+New: Materials in the popup
+- The popup lists each material the recipe needs with what you have and what it takes, for example 3 / 5, plus anything in your bank (+2 bank), from anywhere.
+- Green when your bags have enough, yellow when you'd need the bank too, red when you're short. Materials you can make yourself are tagged (you make).
+- Works for recipes you haven't learned, and in other players' professions with your own counts, so you know what to bring (tagged (they make)).
+- Counts update as your bags change.
+
+New: Pinned popup and Auction House search
+- Clicking a result opens the recipe and keeps its popup up. Close it with its X, Clear, or by closing the panel.
+- Click a material in the pinned popup to search the Auction House for it. Shift-click links it in chat.
+
+New: Koot's minimap button
+- One minimap button for all your Koot's addons. Left-click for a menu: Koot's Professions Searcher lists your professions: click one and it opens with the search panel beside it. Right-click for Options.
+- Also listed in the game's addon menu beside the minimap.
+
+New: Koot's Addons in Options
+- Esc > Options > AddOns > Koot's Addons (or /koots): the minimap button setting, and a page for each Koot's addon.
+
 ## 1.0.0
 
 First release.

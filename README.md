@@ -16,8 +16,19 @@ Search the recipes of the profession you have open by the crafted item's **Requi
    - **Clear** (next to Search) empties the box and sets every option back to its default (Learned only on, everything else off).
 3. A gold star marks recipes you have starred as favorites in the Professions window. It only mirrors the main window: set and remove favorites with the star there. The **Favorites** button shows only your starred recipes (click it again, or pick a type, to go back).
 4. Hover a result to see a small compare popup beside the panel: the item's stats, what you currently have equipped in that slot, and what changes if you equip it (or "You can't wear Mail armor" when you can't).
-5. Click a result to open that recipe in the Professions window. The row is highlighted in gold.
+5. Click a result to open that recipe in the Professions window. The row is highlighted in gold, and its popup stays up (pinned) so you can use the materials list. Click the X on the popup, press Clear, or close the panel to unpin it.
 6. Pick a recipe in the Professions window and the panel highlights it too and scrolls to it, without changing your search or filters.
+
+### Materials
+
+The popup lists what the recipe needs, with what you have and what it takes, for example `3 / 5`. Your count is your bags; anything extra in your bank shows as `(+2 bank)`, wherever you are.
+
+- **Green:** you have enough in your bags.
+- **Yellow:** you have enough only if you get the rest from your bank.
+- **Red:** you're short.
+- **(you make):** a material you can craft yourself in this profession. In someone else's profession it says **(they make)**.
+
+On a pinned popup, click a material to search the Auction House for it (the AH has to be open). Shift-click a material to link it in chat. Hover it for the item's tooltip. Materials show for recipes you haven't learned too, and in another player's profession the counts are still yours, so you know what to bring them.
 
 Every matching item is listed, however many there are. The scroll bar only shows when the list is longer than the panel.
 
@@ -53,6 +64,11 @@ Works with every crafting profession. In Enchanting, the items Enchanters make (
 
 The top bar shows the open profession. The addon name and version are shown at the bottom left of the panel.
 
+## Koot's minimap button and Options
+
+- **One Koot's minimap button** is shared by every Koot's addon you have. Left-click it for a menu: **Koot's Professions Searcher** lists your professions: click one (for example Leatherworking) and it opens with the search panel beside it. If a Professions window is already open, it shows or hides the panel. Right-click the entry for its Options page. It is also in the game's addon menu beside the minimap.
+- **Esc > Options > AddOns > Koot's Addons** (or `/koots`) holds the shared minimap button setting, the list of your Koot's addons, and a page for each addon.
+
 ## Commands
 
 | Command | What it does |
@@ -60,6 +76,7 @@ The top bar shows the open profession. The addon name and version are shown at t
 | `/kps` | Show or hide the panel (same as the tab) |
 | `/kps <search>` | Search, for example `/kps 17` or `/kps 15-30 boots` |
 | `/kps help` | List commands in chat |
+| `/koots` | Open Koot's Addons in Options |
 
 ## What it is and isn't
 
