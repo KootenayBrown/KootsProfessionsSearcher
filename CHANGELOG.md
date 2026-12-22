@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+Changes
+- Koot's minimap button: the tooltip no longer shows the "Drag: move button" line. Dragging the button still works.
+
 ## 1.1.0
 
 New: Materials in the popup

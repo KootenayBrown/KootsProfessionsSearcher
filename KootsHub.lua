@@ -3,7 +3,7 @@
 -- loads first. The button, its menu and the Options pages are built once, at login, after
 -- every addon has registered. It runs no timers: it only does work when it is clicked.
 
-local HUB_VERSION = 2
+local HUB_VERSION = 3 -- 3: no "Drag: move button" tooltip line (dragging still works)
 if KootsHub and (KootsHub.version or 0) >= HUB_VERSION then return end -- a same or newer copy is already here
 local hub = KootsHub or { addons = {}, order = {} }
 KootsHub = hub
@@ -242,7 +242,6 @@ function hub:BuildButton()
             if e.tooltip then pcall(e.tooltip, GameTooltip) end
         end
         GameTooltip:AddLine("Left-click: menu   Right-click: options", 0.8, 0.8, 0.8)
-        GameTooltip:AddLine("Drag: move button", 0.8, 0.8, 0.8)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
