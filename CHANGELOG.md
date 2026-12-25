@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+Changes for v1.2.0
+
+New: Skill-up arrows
+- Each recipe in the list shows the same skill-up arrow as the Professions window: orange, yellow or green, or a blank space when crafting it no longer gives a skill point.
+- The arrows update as your skill rises, and only show for your own learned recipes (not in other players' professions).
+
 ## 1.1.1
 
 Changes

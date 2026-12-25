@@ -14,7 +14,8 @@ Search the recipes of the profession you have open by the crafted item's **Requi
    - Add words to match names: `17 cloak`
    - Click **Search** (or press Enter). With the box empty, Search looks for 1 to your level.
    - **Clear** (next to Search) empties the box and sets every option back to its default (Learned only on, everything else off).
-3. A gold star marks recipes you have starred as favorites in the Professions window. It only mirrors the main window: set and remove favorites with the star there. The **Favorites** button shows only your starred recipes (click it again, or pick a type, to go back).
+3. Each of your learned recipes shows the same skill-up arrow as the Professions window: orange (a skill point every craft), yellow, green, or a blank space when crafting it no longer gives a skill point. The arrows update as your skill rises. They don't show in other players' professions.
+   A gold star marks recipes you have starred as favorites in the Professions window. It only mirrors the main window: set and remove favorites with the star there. The **Favorites** button shows only your starred recipes (click it again, or pick a type, to go back).
 4. Hover a result to see a small compare popup beside the panel: the item's stats, what you currently have equipped in that slot, and what changes if you equip it (or "You can't wear Mail armor" when you can't).
 5. Click a result to open that recipe in the Professions window. The row is highlighted in gold, and its popup stays up (pinned) so you can use the materials list. Click the X on the popup, press Clear, or close the panel to unpin it.
 6. Pick a recipe in the Professions window and the panel highlights it too and scrolls to it, without changing your search or filters.

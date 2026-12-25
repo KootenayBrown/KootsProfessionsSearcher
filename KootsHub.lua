@@ -3,7 +3,8 @@
 -- loads first. The button, its menu and the Options pages are built once, at login, after
 -- every addon has registered. It runs no timers: it only does work when it is clicked.
 
-local HUB_VERSION = 3 -- 3: no "Drag: move button" tooltip line (dragging still works)
+local HUB_VERSION = 5 -- 5: lists only the Koot's addons that are running; never turns addons on or off
+-- 3: no "Drag: move button" tooltip line (dragging still works)
 if KootsHub and (KootsHub.version or 0) >= HUB_VERSION then return end -- a same or newer copy is already here
 local hub = KootsHub or { addons = {}, order = {} }
 KootsHub = hub
@@ -19,7 +20,6 @@ local Meta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
 local NumAddOns = (C_AddOns and C_AddOns.GetNumAddOns) or GetNumAddOns
 local AddOnInfo = (C_AddOns and C_AddOns.GetAddOnInfo) or GetAddOnInfo
 local IsLoaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
-local EnableAddOnFn = (C_AddOns and C_AddOns.EnableAddOn) or EnableAddOn
 
 local function Print(msg) print("|cffffd100Koot's Addons:|r " .. msg) end
 local function Clean(s) return (tostring(s or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
@@ -42,6 +42,21 @@ function hub:Loaded() -- registered addons, sorted by title
     local list = {}
     for _, id in ipairs(self.order) do list[#list + 1] = self.addons[id] end
     table.sort(list, function(a, b) return Clean(a.title) < Clean(b.title) end)
+    return list
+end
+
+-- Every running Koot's addon for the menu and tooltip, sorted by title: the ones that check in
+-- with the hub (e.addon), and the ones that don't yet (other = true: shown, not clickable).
+function hub:All()
+    local list = {}
+    for _, e in ipairs(self:Loaded()) do list[#list + 1] = { title = Clean(e.title), version = e.version, addon = e } end
+    for _, a in ipairs(self:Installed()) do
+        if not self.addons[a.name] then
+            local okN, notes = pcall(Meta, a.name, "Notes")
+            list[#list + 1] = { title = a.title, version = a.version, other = true, notes = okN and notes or nil }
+        end
+    end
+    table.sort(list, function(a, b) return a.title < b.title end)
     return list
 end
 
@@ -107,41 +122,23 @@ function hub:SetMinimapShown(show)
 end
 
 ----------------------------------------------------------------------
--- Installed Koot's addons, loaded or not (for the menu and the Options page)
+-- The Koot's addons that are running (for the Options page). Addons that are installed
+-- but off, or waiting for a /reload, aren't listed: the game's AddOns list is where
+-- players turn addons on and off, and the hub never changes it.
 ----------------------------------------------------------------------
 function hub:Installed()
     local list = {}
     if not NumAddOns or not AddOnInfo then return list end
-    local me = UnitName and UnitName("player")
     for i = 1, NumAddOns() do
         local name, title = AddOnInfo(i)
         local okA, author = pcall(Meta, name, "Author")
-        if name and okA and author == AUTHOR then
-            local loaded = IsLoaded and IsLoaded(name) and true or false
-            local enabled = loaded
-            if not loaded then
-                local state
-                if C_AddOns and C_AddOns.GetAddOnEnableState then
-                    local ok, s = pcall(C_AddOns.GetAddOnEnableState, name, me)
-                    if ok then state = s end
-                elseif GetAddOnEnableState then
-                    local ok, s = pcall(GetAddOnEnableState, me, name)
-                    if ok then state = s end
-                end
-                enabled = (tonumber(state) or 0) > 0
-            end
+        if name and okA and author == AUTHOR and IsLoaded and IsLoaded(name) then
             local okV, ver = pcall(Meta, name, "Version")
-            list[#list + 1] = { name = name, title = Clean(title or name), loaded = loaded, enabled = enabled, version = okV and ver or nil }
+            list[#list + 1] = { name = name, title = Clean(title or name), loaded = true, version = okV and ver or nil }
         end
     end
     table.sort(list, function(a, b) return a.title < b.title end)
     return list
-end
-
-function hub:EnableAndReload(name)
-    if InCombatLockdown and InCombatLockdown() then Print("can't reload during combat.") return end
-    if EnableAddOnFn then pcall(EnableAddOnFn, name) end
-    if ReloadUI then ReloadUI() end
 end
 
 ----------------------------------------------------------------------
@@ -237,9 +234,9 @@ function hub:BuildButton()
     b:SetScript("OnEnter", function(btn)
         GameTooltip:SetOwner(btn, "ANCHOR_LEFT")
         GameTooltip:AddLine("Koot's Addons")
-        for _, e in ipairs(hub:Loaded()) do
-            GameTooltip:AddLine(Clean(e.title) .. "  |cff6ba8dbv" .. tostring(e.version or "?") .. "|r", 1, 1, 1)
-            if e.tooltip then pcall(e.tooltip, GameTooltip) end
+        for _, x in ipairs(hub:All()) do
+            GameTooltip:AddLine(x.title .. "  |cff6ba8dbv" .. tostring(x.version or "?") .. "|r", 1, 1, 1)
+            if x.addon and x.addon.tooltip then pcall(x.addon.tooltip, GameTooltip) end
         end
         GameTooltip:AddLine("Left-click: menu   Right-click: options", 0.8, 0.8, 0.8)
         GameTooltip:Show()
@@ -329,22 +326,21 @@ function hub:FillMenu()
         row.tip, row.action = tip, action
         row:Show()
     end
-    local loaded = {}
-    for _, e in ipairs(self:Loaded()) do
-        loaded[e.id] = true
-        local tip = { Clean(e.title) .. " v" .. tostring(e.version or "?") }
-        if e.onClick then tip[#tip + 1] = "Left-click: open" elseif e.note then tip[#tip + 1] = e.note end
-        tip[#tip + 1] = "Right-click: settings"
-        Add(Clean(e.title) .. "  |cff6ba8dbv" .. tostring(e.version or "?") .. "|r", e.icon or e.logo or self:Logo(), tip, function(mouse)
-            if mouse == "RightButton" then hub:OpenSettings(e) else hub:Open(e) end
-        end)
-    end
-    for _, a in ipairs(self:Installed()) do
-        if not loaded[a.name] and not a.loaded then
-            local why = a.enabled and "loads after /reload" or "disabled"
-            Add(a.title .. " (" .. why .. ")", "Interface\\Icons\\INV_Misc_QuestionMark",
-                { a.title, a.enabled and "Turned on. Type /reload to load it." or "Turned off in your AddOns list. Click to enable it in Options." },
-                function() hub:OpenOptions() end, true)
+    for _, x in ipairs(self:All()) do
+        local label = x.title .. "  |cff6ba8dbv" .. tostring(x.version or "?") .. "|r"
+        local e = x.addon
+        if e then
+            local tip = { x.title .. " v" .. tostring(x.version or "?") }
+            if e.onClick then tip[#tip + 1] = "Left-click: open" elseif e.note then tip[#tip + 1] = e.note end
+            tip[#tip + 1] = "Right-click: settings"
+            Add(label, e.icon or e.logo or self:Logo(), tip, function(mouse)
+                if mouse == "RightButton" then hub:OpenSettings(e) else hub:Open(e) end
+            end)
+        else -- runs, but doesn't check in with the hub yet: listed, nothing to open from here
+            local tip = { x.title .. " v" .. tostring(x.version or "?") }
+            if x.notes and x.notes ~= "" then tip[#tip + 1] = x.notes end
+            tip[#tip + 1] = "Uses its own minimap button and settings."
+            Add(label, self:Logo(), tip, nil)
         end
     end
     Add("Options", "Interface\\Buttons\\UI-OptionsButton", { "Koot's Addons options", "Shared settings and every addon's page." }, function() hub:OpenOptions() end)
@@ -401,7 +397,7 @@ function hub:BuildMainPage()
 
     p.mm = Check(p, 14, -72, "Show the Koot's minimap button", function(cb) hub:SetMinimapShown(cb:GetChecked()) end)
 
-    Text(p, "GameFontNormal", 16, -112, "Installed Koot's addons")
+    Text(p, "GameFontNormal", 16, -112, "Koot's addons running now")
     p.list = {}
     p:SetScript("OnShow", function() hub:RefreshOptions() end)
     return p
@@ -421,40 +417,102 @@ function hub:FillInstalled()
             row.text:SetPoint("LEFT", 2, 0)
             row.state = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
             row.state:SetPoint("LEFT", 260, 0)
-            row.btn = PanelButton(row, "Enable and reload", 150)
-            row.btn:SetPoint("LEFT", 400, 0)
             p.list[n] = row
         end
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 16, y)
         row.text:SetText(a.title)
-        if a.loaded then
-            row.state:SetText("|cff7fdc7fLoaded|r  v" .. tostring(a.version or "?"))
-            row.btn:Hide()
-        elseif a.enabled then
-            row.state:SetText("|cffffd100On: loads after /reload|r")
-            row.btn:SetText("Reload now")
-            row.btn:SetScript("OnClick", function() if ReloadUI then ReloadUI() end end)
-            row.btn:Show()
-        else
-            row.state:SetText("|cff999999Disabled|r")
-            row.btn:SetText("Enable and reload")
-            local name = a.name
-            row.btn:SetScript("OnClick", function() hub:EnableAndReload(name) end)
-            row.btn:Show()
-        end
+        row.state:SetText("|cff7fdc7fLoaded|r  v" .. tostring(a.version or "?"))
         row:Show()
         y = y - 26
     end
     for i = n + 1, #p.list do p.list[i]:Hide() end
 end
 
+-- "Open settings" on an addon's page
+local function SettingsButton(p, e, x, y)
+    local b = PanelButton(p, "Open settings", 150)
+    b:SetPoint("TOPLEFT", x, y)
+    b:SetScript("OnClick", function()
+        -- Closing Options sends you back to where you came from: opened from the Game
+        -- Menu (Esc > Options), the game shows the Game Menu again. Close it once more,
+        -- like Return to Game, so only the addon's settings are left open.
+        local menuWasShown = GameMenuFrame and GameMenuFrame:IsShown()
+        if SettingsPanel and SettingsPanel.Close then pcall(SettingsPanel.Close, SettingsPanel) elseif HideUIPanel and SettingsPanel then HideUIPanel(SettingsPanel) end
+        if GameMenuFrame and not menuWasShown and GameMenuFrame:IsShown() and not (InCombatLockdown and InCombatLockdown()) then
+            if HideUIPanel then pcall(HideUIPanel, GameMenuFrame) else GameMenuFrame:Hide() end
+        end
+        e.onSettings()
+    end)
+    return b
+end
+
+-- A wrapped line of text; returns how far down the next one goes
+local function Wrapped(parent, font, x, y, text, width)
+    local fs = Text(parent, font, x, y, text)
+    fs:SetWidth(width)
+    if fs.SetWordWrap then fs:SetWordWrap(true) end
+    local h = fs.GetStringHeight and fs:GetStringHeight()
+    return y - ((type(h) == "number" and h > 0) and h or 14)
+end
+
+-- An addon's page under Koot's Addons. With e.details ({ { heading, { lines } }, ... }) the
+-- page shows those sections as bullets in a scroll area, below Open settings.
 function hub:BuildAddonPage(e)
     local p = CreateFrame("Frame")
     p.name = Clean(e.title)
     Text(p, "GameFontNormalLarge", 16, -16, Clean(e.title))
     Text(p, "GameFontHighlightSmall", 16, -40, "Version " .. tostring(e.version or "?") .. " by " .. AUTHOR)
     local y = -64
+    if e.details then
+        if e.notes then y = Wrapped(p, "GameFontHighlight", 16, y, e.notes, 560) - 10 end
+        if e.onSettings then SettingsButton(p, e, 16, y) y = y - 32 end
+        local scroll = CreateFrame("ScrollFrame", nil, p, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("TOPLEFT", 12, y)
+        scroll:SetPoint("BOTTOMRIGHT", -30, 10)
+        local body = CreateFrame("Frame", nil, scroll)
+        body:SetSize(560, 1)
+        scroll:SetScrollChild(body)
+        -- Lines are placed by measured height. The game can measure a line before its font is ready,
+        -- so the page measures and places them again each time it opens (else wrapped lines overlap).
+        local items = {}
+        local function Add(font, x, text, width, gap, dot)
+            local fs = Text(body, font, x, 0, text)
+            fs:SetWidth(width)
+            if fs.SetWordWrap then fs:SetWordWrap(true) end
+            items[#items + 1] = { fs = fs, x = x, gap = gap,
+                dot = dot and Text(body, "GameFontHighlight", 14, 0, "\226\128\162") or nil }
+        end
+        local sections = {}
+        for _, sec in ipairs(e.details) do sections[#sections + 1] = sec end
+        if e.slash and #e.slash > 0 then sections[#sections + 1] = { "Slash commands", e.slash, plain = true } end
+        for _, sec in ipairs(sections) do
+            Add("GameFontNormal", 4, sec[1], 540, 4)
+            for _, line in ipairs(sec[2] or {}) do
+                if sec.plain then Add("GameFontHighlightSmall", 14, line, 520, 3)
+                else Add("GameFontHighlight", 26, line, 508, 3, true) end -- the dot on its own, so wrapped lines line up under the text
+            end
+            items[#items].gap = items[#items].gap + 10
+        end
+        local function Layout()
+            local by = -4
+            for _, it in ipairs(items) do
+                it.fs:ClearAllPoints()
+                it.fs:SetPoint("TOPLEFT", it.x, by)
+                if it.dot then it.dot:ClearAllPoints() it.dot:SetPoint("TOPLEFT", 14, by) end
+                local h = it.fs.GetStringHeight and it.fs:GetStringHeight()
+                by = by - ((type(h) == "number" and h > 0) and h or 14) - it.gap
+            end
+            body:SetHeight(math.max(1, -by))
+        end
+        Layout()
+        p:SetScript("OnShow", function()
+            Layout()
+            if C_Timer and C_Timer.After then C_Timer.After(0, Layout) end -- once more after the first draw
+        end)
+        p.body, p.scroll = body, scroll
+        return p
+    end
     if e.notes then
         local fs = Text(p, "GameFontHighlight", 16, y, e.notes)
         fs:SetWidth(560)
@@ -474,14 +532,7 @@ function hub:BuildAddonPage(e)
         fs:SetWidth(560)
         y = y - 24
     end
-    if e.onSettings then
-        local b = PanelButton(p, "Open settings", 150)
-        b:SetPoint("TOPLEFT", 16, y)
-        b:SetScript("OnClick", function()
-            if SettingsPanel and SettingsPanel.Close then pcall(SettingsPanel.Close, SettingsPanel) elseif HideUIPanel and SettingsPanel then HideUIPanel(SettingsPanel) end
-            e.onSettings()
-        end)
-    end
+    if e.onSettings then SettingsButton(p, e, 16, y) end
     return p
 end
 

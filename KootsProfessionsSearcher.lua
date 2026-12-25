@@ -557,6 +557,16 @@ local function HookWindow()
         end
     end
 end
+-- Skill-up arrows: the game's own images for each recipe's difficulty
+-- (0 orange: every craft, 1 yellow: good chance, 2 green: small chance, 3 none: no skill point)
+local SKILL_ATLAS = { [0] = "Professions-Icon-Skill-High", [1] = "Professions-Icon-Skill-Medium", [2] = "Professions-Icon-Skill-Low" }
+-- Read live, so the arrow changes as soon as a craft raises your skill. Only your own learned recipes:
+-- someone else's skill-ups don't matter to you, and you can't craft what you haven't learned.
+local function SkillAtlas(res)
+    if viewingOther or not res.learned then return nil end
+    local ok, info = pcall(C_TradeSkillUI.GetRecipeInfo, res.recipeID)
+    return ok and info and SKILL_ATLAS[info.relativeDifficulty] or nil
+end
 local rows = {}
 local function Row(i)
     if rows[i] then return rows[i] end
@@ -568,6 +578,11 @@ local function Row(i)
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(16, 16)
     r.icon:SetPoint("LEFT", 2, 0)
+    -- skill-up arrow, the same one the Professions window shows (blank: no skill point)
+    r.skill = r:CreateTexture(nil, "ARTWORK")
+    r.skill:SetSize(14, 14)
+    r.skill:SetPoint("LEFT", r.icon, "RIGHT", 2, 0)
+    r.skill:Hide()
     r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
@@ -677,6 +692,8 @@ function RenderRows() -- assigns the local declared above
         local qc = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[res.d.quality]
         if qc then r.name:SetTextColor(qc.r, qc.g, qc.b) else r.name:SetTextColor(1, 1, 1) end
         if not res.learned then r.name:SetAlpha(0.5) else r.name:SetAlpha(1) end
+        local atlas = SkillAtlas(res)
+        r.skill:SetShown(atlas and r.skill.SetAtlas and pcall(r.skill.SetAtlas, r.skill, atlas) and true or false)
         local starOn = res.favorite and not viewingOther
         r.star:SetShown(starOn)
         r.sel:SetShown(res.recipeID == selectedID)
@@ -695,7 +712,7 @@ function RenderRows() -- assigns the local declared above
         end
         -- the name ends where the tag (and star) begin, so a long tag never covers it
         r.name:ClearAllPoints()
-        r.name:SetPoint("LEFT", r.icon, "RIGHT", 4, 0)
+        r.name:SetPoint("LEFT", r.icon, "RIGHT", 20, 0) -- room for the skill-up arrow, so names line up
         r.name:SetPoint("RIGHT", r.level, "LEFT", starOn and -21 or -6, 0)
         r:Show()
     end
