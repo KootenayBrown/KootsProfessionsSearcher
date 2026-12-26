@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.0
+
+Changes for v1.3.0
+
+New: Leveling tab
+- A Leveling tab beside Search shows your professions with your skill, the rank cap, and which rank to train next.
+- For the open profession it lists your learned recipes that still give skill points: how many you can make, the chance of a skill point, and where the recipe changes color next.
+- Sorted by Best value (the most expected skill points for the fewest materials) or by color, with the recipes you can make now listed first.
+- Blacksmithing knows every recipe's color levels. Other professions learn them as you level.
+- When a profession reaches its highest skill, the tab congratulates you.
+- /kps level opens the tab.
+
+New: Create bar
+- Create All, count and Create buttons on the Leveling tab craft the recipe you clicked, like the Professions window.
+- Before you craft, it checks the station and tools, your materials and your bag space, and says why when you can't, for example "Requires: Anvil" or "Bags full". It stops at what fits in your bags.
+- Bag Space shows how many bag slots you have left: green, orange at 3 or fewer, red when full. It flashes 3 times when it turns orange, then once each time a slot is used with 2 or 1 left.
+
+Changes
+- The panel's width fits the longest recipe name. Drag the bottom-right corner to change the height, up to 20 rows; longer lists scroll.
+- The Search list's requirement column shows only the item's required level, or Any.
+
 ## 1.2.0
 
 Changes for v1.2.0

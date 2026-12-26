@@ -2,7 +2,7 @@
 
 Created by **Kootenay Brown**
 
-Search the recipes of the profession you have open by the crafted item's **Requires Level**, and see which ones you can actually use. Made for World of Warcraft: Forever.
+Search the recipes of the profession you have open by the crafted item's **Requires Level**, and see which ones you can actually use. The **Leveling** tab shows what to craft next to level the profession, and crafts it for you. Made for World of Warcraft: Forever.
 
 ## How to use
 
@@ -33,6 +33,8 @@ On a pinned popup, click a material to search the Auction House for it (the AH h
 
 Every matching item is listed, however many there are. The scroll bar only shows when the list is longer than the panel.
 
+The panel's width fits the longest recipe name. Drag the bottom-right corner to change the height, up to 20 rows; longer lists scroll. Each tab remembers its own height.
+
 ## Options
 
 - **Learned only** (on by default): only recipes you know. Turn it off to see recipes you haven't learned yet (shown faded).
@@ -41,15 +43,29 @@ Every matching item is listed, however many there are. The scroll bar only shows
 - **Type buttons (All, Cloth, Leather, Mail, Plate, Weapons, Other):** show one kind of item. Only the types the open profession makes are shown, for example Leather and Mail for Leatherworking, or Mail, Plate and Weapons for Blacksmithing. Cloaks, kits, stones, potions and reagents are under Other. Your choice is remembered per profession.
 - **Sort ^ / Sort v:** sort by required level, low to high or high to low. Items with the same level are sorted by profession skill, then name.
 
-**Gathering and camp items** (Skinning, Herbalism, Mining and so on) have no player level but need a profession skill, for example "Requires Skinning (20)". Those rows show **Skill 20** instead of Lvl.
-
 **Requirement tags** on each row:
-- **Lvl 58**: the player level needed. Red when it's above your level.
-- **Skill 215**: the profession skill needed. In your own window it's red when your skill is too low. In someone else's window it's yellow, meaning it needs a crafter with that skill.
-- **Lvl 40 Skill 215**: an item that needs both.
-- **Any**: no requirement at all.
+- **Lvl 58**: the player level the item needs. Red when it's above your level.
+- **Any**: no player level needed.
 
-Hover a skill item for details: "Needs Blacksmithing 215" plus whether you have it. In someone else's window it also says whether you have that profession (and your skill if you do) and shows the crafter's skill, for example "Holy Frostnugget: Blacksmithing 300".
+Items that need a profession skill show it in the popup: "Needs Blacksmithing 215" plus whether you have it. In someone else's window it also says whether you have that profession (and your skill if you do) and shows the crafter's skill, for example "Holy Frostnugget: Blacksmithing 300".
+
+## Leveling tab
+
+Click **Leveling** at the top of the panel (or type `/kps level`).
+
+- **Your professions:** each profession with your skill, the rank cap, and how many of your recipes still give skill. When you reach a rank cap, it says which rank to train next (Journeyman, Expert, Artisan).
+- **Craft next:** for the profession you have open, your learned recipes that still give skill points. Each row shows the skill-up arrow, how many you can make (**make 3**), or could make with your bank (**bank 2**), the chance of a skill point in the arrow's color, and where the recipe changes color next, for example `yellow at 120` (dimmed, for information only).
+- **Sorted:** click to switch between **Best value** (the most expected skill points for the fewest materials; the best one is tagged **Best**) and **Color**. Recipes you can make now are always listed first.
+- **Color levels:** Blacksmithing knows where every recipe turns yellow, green and grey. Other professions learn the levels as you level them, so their chances fill in over time.
+- **Max skill:** when a profession reaches its highest skill, the tab congratulates you.
+
+### Create bar
+
+Click a recipe in the list, then click **Create All**, or pick a count and click **Create**, just like the Professions window.
+
+- Before crafting, it checks that you're not in combat, the station and tools the recipe needs, your materials and your bag space. When you can't craft, the buttons grey out and the line beside **Sorted** says why, for example `Requires: Anvil`, `Not enough materials` or `Bags full`.
+- It never makes more than fits in your bags. When bag space is the limit, the line says `Bag room for 5` and Create All stops there.
+- **Bag Space: N remaining** shows your free bag slots: green, orange at 3 or fewer, red when full. It flashes 3 times when it turns orange, then once for each slot used with 2 or 1 left.
 
 ## Another player's profession
 
@@ -76,13 +92,16 @@ The top bar shows the open profession. The addon name and version are shown at t
 |---|---|
 | `/kps` | Show or hide the panel (same as the tab) |
 | `/kps <search>` | Search, for example `/kps 17` or `/kps 15-30 boots` |
+| `/kps level` | Open the Leveling tab |
 | `/kps help` | List commands in chat |
 | `/koots` | Open Koot's Addons in Options |
 
 ## What it is and isn't
 
-- **It is** a search of the profession you have open, using the game's own recipe and item data.
+- **It is** a lightweight search and leveling assistant for the profession you have open, using the game's own recipe and item data.
 - **It isn't** a recipe database: it only sees the profession window you have open, and unlearned recipes only when "Learned only" is off.
 - Enchant spells and other recipes that don't make an item aren't listed.
+- The Leveling tab lists only recipes you've learned, and only for your own professions.
+- The Create bar crafts only where the Professions window can, at the station the recipe needs.
 - Your search and filter settings are shared by all characters on your account.
 - The first search in a profession may take a second while the game loads item details. Items the game never sends (recipes that don't exist in Forever) are left out after a few seconds.

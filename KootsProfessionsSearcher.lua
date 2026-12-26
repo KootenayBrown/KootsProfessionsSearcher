@@ -368,24 +368,46 @@ f:Hide()
 
 local logo = f:CreateTexture(nil, "ARTWORK")
 logo:SetSize(18, 18)
-logo:SetPoint("TOPLEFT", 10, -8)
+logo:SetPoint("LEFT", f, "TOPLEFT", 12, -22) -- the title bar is 44 tall: everything in it centered at 22
 logo:SetTexture("Interface\\Icons\\INV_Misc_Spyglass_02")
 local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 title:SetPoint("LEFT", logo, "RIGHT", 6, 0)
 title:SetText("Koot's Professions Searcher")
 title:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
 local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
-close:SetPoint("TOPRIGHT", -2, -2)
+close:SetPoint("CENTER", f, "TOPRIGHT", -20, -22) -- centered, whatever size the X button is in this client
 local divider = f:CreateTexture(nil, "ARTWORK")
 divider:SetHeight(1)
-divider:SetPoint("TOPLEFT", 8, -30)
-divider:SetPoint("TOPRIGHT", -8, -30)
+divider:SetPoint("TOPLEFT", 8, -44)
+divider:SetPoint("TOPRIGHT", -8, -44)
 divider:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.5)
+
+-- Tabs in the title bar: Search (the level search) and Leveling
+local function MakeTab(label)
+    local b = CreateFrame("Button", nil, f, "BackdropTemplate")
+    b:SetHeight(22)
+    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.text:SetPoint("CENTER")
+    b.text:SetText(label)
+    b:SetWidth(70)
+    b:SetHighlightTexture("Interface\\Buttons\\WHITE8x8")
+    b:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.08)
+    return b
+end
+local levelTab = MakeTab("Leveling")
+levelTab:SetPoint("RIGHT", close, "LEFT", -8, 0)
+local searchTab = MakeTab("Search")
+searchTab:SetPoint("RIGHT", levelTab, "LEFT", -6, 0)
+title:SetPoint("RIGHT", searchTab, "LEFT", -6, 0) -- a long name stops before the tabs
+title:SetJustifyH("LEFT")
+title:SetWordWrap(false)
+local SetTab -- defined with the Leveling tab below
 
 -- Row: [ search box ] [ Search ] [ Clear ], with the hint above it
 local clearBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
 clearBtn:SetSize(58, 22)
-clearBtn:SetPoint("TOPRIGHT", -12, -56)
+clearBtn:SetPoint("TOPRIGHT", -12, -70)
 clearBtn:SetText("Clear")
 
 local mineBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
@@ -395,13 +417,13 @@ mineBtn:SetText("Search")
 
 local box = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
 box:SetHeight(22)
-box:SetPoint("TOPLEFT", 18, -56)
+box:SetPoint("TOPLEFT", 18, -70)
 box:SetPoint("RIGHT", mineBtn, "LEFT", -8, 0)
 box:SetAutoFocus(false)
 box:SetMaxLetters(40)
 
 local hint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-hint:SetPoint("TOPLEFT", 14, -38)
+hint:SetPoint("TOPLEFT", 14, -52)
 hint:SetPoint("RIGHT", -10, 0)
 hint:SetJustifyH("LEFT")
 hint:SetTextColor(0.8, 0.8, 0.8)
@@ -417,9 +439,9 @@ local function MakeCheck(label, x, y)
     t:SetText(label)
     return c, t
 end
-local learnedCheck, learnedText = MakeCheck("Learned only", 10, -88)
-local usableCheck = MakeCheck("Usable by me", 120, -88)
-local gearCheck = MakeCheck("Gear only", 232, -88)
+local learnedCheck, learnedText = MakeCheck("Learned only", 10, -102)
+local usableCheck = MakeCheck("Usable by me", 120, -102)
+local gearCheck = MakeCheck("Gear only", 232, -102)
 
 -- Armor type buttons: All plus the types this profession makes
 local TYPES = { "All", "Cloth", "Leather", "Mail", "Plate", "Weapons", "Other" }
@@ -441,7 +463,7 @@ end
 -- Favorites: show only recipes starred in the Professions window
 local favBtn = CreateFrame("Button", nil, f, "BackdropTemplate")
 favBtn:SetSize(66, 18)
-favBtn:SetPoint("TOPRIGHT", -12, -118)
+favBtn:SetPoint("TOPRIGHT", -12, -132)
 favBtn:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
 favBtn.text = favBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 favBtn.text:SetPoint("CENTER")
@@ -451,23 +473,23 @@ favBtn:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.08)
 
 local count = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 local clickHint = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-clickHint:SetPoint("TOPLEFT", 14, -142)
+clickHint:SetPoint("TOPLEFT", 14, -156)
 clickHint:SetTextColor(0.8, 0.8, 0.8)
 clickHint:SetText("Click an item to view it in the main panel")
 
-count:SetPoint("TOPLEFT", 14, -160)
+count:SetPoint("TOPLEFT", 14, -174)
 count:SetPoint("RIGHT", -70, 0)
 count:SetJustifyH("LEFT")
 
 local sortBtn = CreateFrame("Button", nil, f)
 sortBtn:SetSize(60, 16)
-sortBtn:SetPoint("TOPRIGHT", -12, -158)
+sortBtn:SetPoint("TOPRIGHT", -12, -172)
 sortBtn.text = sortBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
 sortBtn.text:SetPoint("RIGHT")
 sortBtn:SetHighlightTexture("Interface\\Buttons\\WHITE8x8")
 sortBtn:GetHighlightTexture():SetVertexColor(1, 1, 1, 0.08)
 
-local LIST_TOP, LIST_BOTTOM = 178, 30
+local LIST_TOP, LIST_BOTTOM = 192, 30
 local scroll = CreateFrame("ScrollFrame", "KootsProfessionsSearcherScroll", f, "UIPanelScrollFrameTemplate")
 scroll:SetPoint("TOPLEFT", 10, -LIST_TOP)
 scroll:SetPoint("BOTTOMRIGHT", -30, LIST_BOTTOM)
@@ -497,9 +519,11 @@ versionText:SetPoint("BOTTOMLEFT", 12, 9)
 versionText:SetText("Koot's Professions Searcher v" .. VERSION)
 local content = CreateFrame("Frame", nil, scroll)
 content:SetSize(288, 1)
+scroll:HookScript("OnSizeChanged", function(self) content:SetWidth(math.max(1, self:GetWidth() or 288)) end) -- rows get wider with the panel
 scroll:SetScrollChild(content)
 
 local ShowCompare, HideCompare -- defined with the compare popup below
+local LevelRedrawFn -- the Leveling tab, defined below
 local SelectInWindow
 local SkillColor
 local SetSelected
@@ -560,6 +584,7 @@ end
 -- Skill-up arrows: the game's own images for each recipe's difficulty
 -- (0 orange: every craft, 1 yellow: good chance, 2 green: small chance, 3 none: no skill point)
 local SKILL_ATLAS = { [0] = "Professions-Icon-Skill-High", [1] = "Professions-Icon-Skill-Medium", [2] = "Professions-Icon-Skill-Low" }
+local SKILL_COLOR = { [0] = { 1, 0.5, 0.25 }, [1] = { 1, 1, 0 }, [2] = { 0.25, 0.75, 0.25 } }
 -- Read live, so the arrow changes as soon as a craft raises your skill. Only your own learned recipes:
 -- someone else's skill-ups don't matter to you, and you can't craft what you haven't learned.
 local function SkillAtlas(res)
@@ -637,8 +662,8 @@ local function ApplyView()
     learnedCheck:SetShown(not other); learnedLabel:SetShown(not other)
     -- no gap where Learned only was
     usableCheck:ClearAllPoints(); gearCheck:ClearAllPoints()
-    usableCheck:SetPoint("TOPLEFT", other and 10 or 120, -88)
-    gearCheck:SetPoint("TOPLEFT", other and 120 or 232, -88)
+    usableCheck:SetPoint("TOPLEFT", other and 10 or 120, -102) -- the same row as Learned only
+    gearCheck:SetPoint("TOPLEFT", other and 120 or 232, -102)
     learnedCheck:SetChecked(st.learnedOnly)
     usableCheck:SetChecked(st.usableOnly and true or false)
     gearCheck:SetChecked(st.gearOnly and true or false)
@@ -672,7 +697,49 @@ end
 -- Only enough rows to fill the view are made; scrolling moves them and fills
 -- them with the results that are in view, so a list of any length stays quick.
 local function ViewHeight() return f:GetHeight() - LIST_TOP - LIST_BOTTOM end
-local POOL = math.ceil((494 - LIST_TOP - LIST_BOTTOM) / ROW_H) + 1
+local MIN_W, MAX_W, MAX_H = 330, 640, 1000
+local NAME_GAP = 14 -- space kept between the longest name and the columns after it
+-- measures text in the list font, to work out how wide the panel needs to be
+local measure = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+measure:Hide()
+local function TextWidth(t)
+    measure:SetText(t or "")
+    return measure:GetStringWidth() or 0
+end
+local SPARE_ROWS, MIN_ROWS, MAX_ROWS = 3, 5, 20
+-- Height: the corner grip sets it, within limits that follow the open tab's list:
+-- at most the list plus 3 spare rows and never more than 20 rows (a longer list scrolls), at least room
+-- for 5 rows, never taller than the screen. Each tab remembers its own height;
+-- before one has been dragged, the panel fits the list.
+local sizing -- true while the corner grip is being dragged
+local function ScreenMax()
+    local screen = UIParent and UIParent.GetHeight and UIParent:GetHeight()
+    if type(screen) ~= "number" or screen <= 0 then return MAX_H end
+    return math.min(MAX_H, math.floor(screen - 60))
+end
+local function SetBounds(minH, maxH, maxW)
+    maxW = maxW or MAX_W
+    if f.SetResizeBounds then f:SetResizeBounds(MIN_W, minH, maxW, maxH)
+    elseif f.SetMinResize then f:SetMinResize(MIN_W, minH); if f.SetMaxResize then f:SetMaxResize(maxW, maxH) end end
+end
+-- head: height above the first row; foot: height below the last row; rowH: one row; n: rows in the list
+local heightLimits = {}
+-- Width sets itself: as wide as the longest line in the list needs (its name, a gap,
+-- then the columns), never under the starting width.
+local function ApplyHeight(tabKey, head, foot, rowH, n, maxW)
+    local maxH = math.min(head + math.min(n + SPARE_ROWS, MAX_ROWS) * rowH + foot, ScreenMax())
+    local minH = math.min(head + MIN_ROWS * rowH + foot, maxH)
+    maxW = math.max(MIN_W, math.min(MAX_W, math.ceil(maxW or MIN_W)))
+    heightLimits[tabKey] = { minH = minH, maxH = maxH, maxW = maxW }
+    if sizing then return end
+    SetBounds(minH, maxH, maxW)
+    local want = db and db.heights and db.heights[tabKey] or (head + n * rowH + foot) -- fit the list until dragged
+    local h = math.floor(math.max(minH, math.min(maxH, want)) + 0.5)
+    local w = maxW
+    if math.abs((f:GetHeight() or 0) - h) >= 1 then f:SetHeight(h) end
+    if math.abs((f:GetWidth() or 0) - w) >= 1 then f:SetWidth(w) end
+end
+local POOL = math.ceil((MAX_H - LIST_TOP - LIST_BOTTOM) / ROW_H) + 1 -- enough rows for the tallest panel
 function RenderRows() -- assigns the local declared above
     local playerLevel = UnitLevel("player") or 1
     local first = math.floor((scroll:GetVerticalScroll() or 0) / ROW_H) + 1
@@ -699,14 +766,9 @@ function RenderRows() -- assigns the local declared above
         r.sel:SetShown(res.recipeID == selectedID)
         local d = res.d
         local lvlC = d.minLevel > playerLevel and RED_C or GREY_C
-        local skC = SkillColor(d)
-        if d.minLevel > 1 and d.skillReq then -- both: two colors in one tag
-            r.level:SetText(Hex(lvlC) .. "Lvl " .. d.minLevel .. "|r " .. Hex(skC) .. "Skill " .. d.skillReq .. "|r")
-            r.level:SetTextColor(1, 1, 1)
-        elseif d.minLevel > 1 then
+        -- this column is the item's required player level only (profession skill is for the Leveling tab)
+        if d.minLevel > 1 then
             r.level:SetText("Lvl " .. d.minLevel); r.level:SetTextColor(lvlC[1], lvlC[2], lvlC[3])
-        elseif d.skillReq then -- no player level: the profession skill it needs
-            r.level:SetText("Skill " .. d.skillReq); r.level:SetTextColor(skC[1], skC[2], skC[3])
         else
             r.level:SetText("Any"); r.level:SetTextColor(DIM_C[1], DIM_C[2], DIM_C[3])
         end
@@ -746,6 +808,7 @@ local function Redraw()
     UpdateTitle()
     local open, waiting = Search(box:GetText())
     content:SetHeight(math.max(1, #results * ROW_H))
+    content:SetWidth(math.max(1, scroll:GetWidth() or 288))
     scroll.listHeight = #results * ROW_H
     -- a shorter list than before: don't leave the view past its end
     local maxOff = math.max(0, #results * ROW_H - ViewHeight())
@@ -769,7 +832,7 @@ local function Redraw()
         if show then
             b:SetWidth(math.max(28, (b.text:GetStringWidth() or 30) + pad))
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", x, -118)
+            b:SetPoint("TOPLEFT", x, -132)
             x = x + b:GetWidth() + 4
             local on = b.type == sel
             b:SetBackdropColor(on and 0.30 or 0.10, on and 0.23 or 0.11, on and 0.07 or 0.14, 1)
@@ -802,6 +865,18 @@ local function Redraw()
         count:SetText(msg)
     end
     sortBtn.text:SetText(st.sortDesc and "Sort v" or "Sort ^")
+    if not (db.tab == "leveling") then
+        -- widest line: list inset 10, icon and arrow 38, the name, a gap, star 17, the tag, edge 2, scroll bar 30
+        local nameW, tagW = 0, 0
+        for _, res in ipairs(results) do
+            local d = res.d
+            nameW = math.max(nameW, TextWidth(d.name))
+            local tag = d.minLevel > 1 and ("Lvl " .. d.minLevel) or "Any"
+            tagW = math.max(tagW, TextWidth(tag))
+        end
+        ApplyHeight("search", LIST_TOP, LIST_BOTTOM + 6, ROW_H, #results, 10 + 38 + nameW + NAME_GAP + 17 + tagW + 2 + 30)
+    end
+    if LevelRedrawFn then LevelRedrawFn() end -- the Leveling tab follows the same updates
 end
 
 -- One redraw per burst. Typing waits 0.3s; list updates (frequent while
@@ -1286,6 +1361,859 @@ end
 f:HookScript("OnHide", function() Unpin() end)
 
 ----------------------------------------------------------------------
+-- Leveling tab: your professions with skill and rank cap, and for the
+-- open profession the learned recipes that still give skill points.
+-- Only what the game itself tells us: the current color of a recipe,
+-- the skill where it stops giving points (maxTrivialLevel) and points
+-- per craft. Other professions show what was seen the last time they
+-- were open (kept per character).
+-- Skill-up chance: orange is 100%. Yellow and green use the usual rule,
+-- (grey - your skill) / (grey - yellow). The game doesn't give the yellow
+-- level, so the addon learns it by watching a recipe change color: orange
+-- to yellow gives it directly; yellow to green (halfway to grey) gives it
+-- as 2 x green - grey. Kept account wide, since recipes are the same for all.
+----------------------------------------------------------------------
+local LV = {} -- the Leveling tab's helpers and settings, in one table (Lua allows 200 top-level names)
+LV.NEXT_RANK = { [75] = "Journeyman", [150] = "Expert", [225] = "Artisan" }
+LV.NO_RECIPES = { [356] = true, [794] = true } -- Fishing, Archaeology
+local LV_ROW = 20
+
+local lvl = CreateFrame("Frame", nil, f)
+lvl:SetPoint("TOPLEFT", 4, -47) -- below the gold line, so it shows on this tab too
+lvl:SetPoint("BOTTOMRIGHT", -4, 27)
+lvl:SetFrameLevel((f:GetFrameLevel() or 1) + 30)
+lvl:EnableMouse(true) -- the search part underneath can't be clicked through it
+local lvlBg = lvl:CreateTexture(nil, "BACKGROUND")
+lvlBg:SetAllPoints()
+lvlBg:SetColorTexture(BG[1], BG[2], BG[3], 1)
+lvl:Hide()
+
+local profHead = lvl:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+profHead:SetPoint("TOPLEFT", 10, -10)
+profHead:SetText("Your professions")
+local profRows = {}
+local function ProfRow(i)
+    if profRows[i] then return profRows[i] end
+    local r = CreateFrame("Frame", nil, lvl)
+    r:SetHeight(18)
+    r:SetPoint("TOPLEFT", 6, -26 - (i - 1) * 18)
+    r:SetPoint("TOPRIGHT", -6, -26 - (i - 1) * 18)
+    r.sel = r:CreateTexture(nil, "BACKGROUND")
+    r.sel:SetAllPoints()
+    r.sel:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.15)
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(16, 16)
+    r.icon:SetPoint("LEFT", 2, 0)
+    r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
+    r.name:SetWidth(96)
+    r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
+    r.skill = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.skill:SetPoint("RIGHT", -4, 0)
+    r.note = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.note:SetPoint("LEFT", r.name, "RIGHT", 6, 0)
+    r.note:SetPoint("RIGHT", r.skill, "LEFT", -6, 0)
+    r.note:SetJustifyH("LEFT")
+    r.note:SetWordWrap(false)
+    profRows[i] = r
+    return r
+end
+
+local nextHead = lvl:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+nextHead:SetJustifyH("LEFT")
+nextHead:SetWordWrap(false)
+local nextMsg = lvl:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+nextMsg:SetJustifyH("LEFT")
+nextMsg:SetTextColor(0.8, 0.8, 0.8)
+local lvlScroll = CreateFrame("ScrollFrame", "KootsProfessionsSearcherLevelScroll", lvl, "UIPanelScrollFrameTemplate")
+local lvlContent = CreateFrame("Frame", nil, lvlScroll)
+lvlContent:SetSize(290, 1)
+lvlScroll:SetScrollChild(lvlContent)
+-- the scroll bar shows only when the list is longer than the space for it
+local function LvlScrollBar()
+    local bar = lvlScroll.ScrollBar
+    if type(bar) ~= "table" then bar = _G["KootsProfessionsSearcherLevelScrollScrollBar"] end
+    if type(bar) == "table" and type(bar.SetShown) == "function" then return bar end
+end
+local function UpdateLvlScrollBar()
+    local bar = LvlScrollBar()
+    if not bar then return end
+    local fits = (lvlScroll.listHeight or 0) <= (lvlScroll:GetHeight() or 0)
+    if fits then lvlScroll:SetVerticalScroll(0) end
+    bar:SetShown(not fits)
+end
+lvlScroll:HookScript("OnScrollRangeChanged", UpdateLvlScrollBar)
+lvlScroll:HookScript("OnSizeChanged", function(self)
+    lvlContent:SetWidth(math.max(1, self:GetWidth() or 290)) -- rows get wider with the panel
+    UpdateLvlScrollBar()
+end)
+
+-- Sort (Best value or color); recipes you can make now always come first
+local lvlSort = CreateFrame("Button", nil, lvl, "BackdropTemplate")
+lvlSort:SetSize(118, 18)
+lvlSort:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+lvlSort:SetBackdropColor(0.10, 0.11, 0.14, 1)
+lvlSort:SetBackdropBorderColor(0.35, 0.35, 0.35, 1)
+lvlSort.text = lvlSort:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+lvlSort.text:SetPoint("CENTER")
+
+-- whose memory of your other professions: one list per character
+function LV.CharKey()
+    local name = UnitName and UnitName("player") or "?"
+    local realm = GetRealmName and GetRealmName() or ""
+    return name .. "-" .. realm
+end
+
+-- your professions, in the order the game lists them (crafting, then secondary)
+function LV.AllMyProfessions()
+    local out = {}
+    if not (GetProfessions and GetProfessionInfo) then return out end
+    local t = { GetProfessions() }
+    for i = 1, 6 do
+        if t[i] then
+            local ok, name, icon, rank, maxRank, _, _, line = pcall(GetProfessionInfo, t[i])
+            if ok and name then out[#out + 1] = { name = name, icon = icon, skill = rank or 0, max = maxRank or 0, line = line } end
+        end
+    end
+    return out
+end
+
+function LV.AtCap(p) return p.max > 0 and p.skill >= p.max end
+function LV.CapNote(p)
+    if not LV.AtCap(p) then return nil end
+    local nextRank = LV.NEXT_RANK[p.max]
+    return nextRank and ("Train " .. nextRank) or "Max skill"
+end
+
+-- how many you can craft from your bags, and with your bank too
+function LV.CanMake(recipeID)
+    local mats = Materials(recipeID)
+    if #mats == 0 then return nil, nil end
+    local bagsN, allN
+    for _, m in ipairs(mats) do
+        local bags = GetCount(m.itemID) or 0
+        local all = GetCount(m.itemID, true) or bags
+        local b, a = math.floor(bags / m.need), math.floor(all / m.need)
+        bagsN = bagsN and math.min(bagsN, b) or b
+        allN = allN and math.min(allN, a) or a
+    end
+    return bagsN, allN
+end
+
+-- Color levels from KootsProfessionsSearcher_Levels.lua: name -> yellow, green, grey
+LV.levelCache = {}
+function LV.LevelsFor(profName)
+    if not profName then return nil end
+    if LV.levelCache[profName] ~= nil then return LV.levelCache[profName] or nil end
+    local src = KootsProfessionsSearcher_Levels and KootsProfessionsSearcher_Levels[profName]
+    if type(src) ~= "string" then LV.levelCache[profName] = false; return nil end
+    local t = {}
+    for line in src:gmatch("[^\n]+") do
+        local name, y, g, grey = line:match("^(.-)|(%d+)|(%d+)|(%d+)$")
+        if name then t[name] = { y = tonumber(y), g = tonumber(g), grey = tonumber(grey) } end
+    end
+    LV.levelCache[profName] = t
+    return t
+end
+
+-- Learn where a recipe turns yellow by watching its color change
+function LV.Learn(recipeID, diff, grey, skill)
+    if not db or not skill then return end
+    db.yellowAt = db.yellowAt or {}
+    db.seenDiff = db.seenDiff or {}
+    local prev = db.seenDiff[recipeID]
+    if prev and prev.s and skill > prev.s and skill - prev.s <= 2 and diff ~= prev.d then
+        if prev.d == 0 and diff == 1 then
+            db.yellowAt[recipeID] = skill -- turned yellow now
+        elseif prev.d == 1 and diff == 2 and grey and not db.yellowAt[recipeID] then
+            db.yellowAt[recipeID] = 2 * skill - grey -- green starts halfway from yellow to grey
+        end
+    end
+    db.seenDiff[recipeID] = { d = diff, s = skill }
+end
+
+-- chance of a skill point per craft, 0 to 1, or nil when not known yet
+function LV.Chance(diff, grey, yellow, skill)
+    if diff == 0 then return 1 end
+    if not (grey and yellow and skill) or grey <= yellow then return nil end
+    return math.max(0, math.min(1, (grey - skill) / (grey - yellow)))
+end
+LV.GUESS = { [1] = 0.75, [2] = 0.25 } -- only to rank recipes whose chance isn't known yet
+
+-- the open profession's learned recipes that give skill now, best first
+local nextList = {}
+-- The Leveling tab keeps one width per profession: wide enough for the name of ANY recipe you
+-- know (not only those giving skill now) and for the longest "Requires:" line any of them could
+-- show, so it doesn't change as you level, move away from an anvil or pick another recipe.
+lvl.reqNames = {} -- recipeID -> every station and tool it needs, for example "Anvil, Blacksmith Hammer"
+function lvl.AllRequirements(recipeID)
+    if lvl.reqNames[recipeID] == nil then
+        local list = {}
+        if C_TradeSkillUI.GetRecipeRequirements then
+            local ok, reqs = pcall(C_TradeSkillUI.GetRecipeRequirements, recipeID)
+            if ok and type(reqs) == "table" then for _, q in ipairs(reqs) do if q.name then list[#list + 1] = q.name end end end
+        end
+        if #list == 0 then return "" end -- nothing yet (the game may not have loaded it): ask again next time
+        lvl.reqNames[recipeID] = table.concat(list, ", ")
+    end
+    return lvl.reqNames[recipeID]
+end
+local function ComputeNext(skill, profName)
+    wipe(nextList)
+    local levels = LV.LevelsFor(profName)
+    local ids = (C_TradeSkillUI.GetAllRecipeIDs and C_TradeSkillUI.GetAllRecipeIDs()) or {}
+    -- measure names and "Requires:" lines only when the profession or the number of known recipes changes
+    local infos, learned = {}, 0 -- one lookup per recipe
+    for i, recipeID in ipairs(ids) do
+        local ok, info = pcall(C_TradeSkillUI.GetRecipeInfo, recipeID)
+        infos[i] = ok and info or false
+        if infos[i] and infos[i].learned then learned = learned + 1 end
+    end
+    local measureKey = tostring(profName) .. ":" .. learned
+    local measure = lvl.measureKey ~= measureKey
+    local nameW, reasonW, missingReq = 0, 0, false
+    for i, recipeID in ipairs(ids) do
+        local info = infos[i]
+        local ok = info and true
+        if measure and ok and info.learned and info.name and not info.isDummyRecipe then
+            nameW = math.max(nameW, TextWidth(info.name))
+            local req = lvl.AllRequirements(recipeID)
+            if req ~= "" then reasonW = math.max(reasonW, TextWidth("Requires: " .. req)) else missingReq = true end
+        end
+        if ok and info and info.learned and not info.isDummyRecipe and not info.isRecraft and not info.isSalvageRecipe
+            and info.canSkillUp ~= false and SKILL_ATLAS[info.relativeDifficulty] then
+            local diff, grey = info.relativeDifficulty, info.maxTrivialLevel
+            LV.Learn(recipeID, diff, grey, skill)
+            local bagsN, allN = LV.CanMake(recipeID)
+            local mats = 0
+            for _, m in ipairs(Materials(recipeID)) do mats = mats + m.need end
+            -- yellow and green levels: the table when it agrees with the game's grey level, else what was learned
+            local entry = levels and info.name and levels[info.name]
+            if entry and entry.grey ~= grey then entry = nil end
+            local yellow = entry and entry.y or (db and db.yellowAt and db.yellowAt[recipeID])
+            local green = entry and entry.g or ((yellow and grey) and math.floor((yellow + grey) / 2 + 0.5) or nil)
+            local chance = LV.Chance(diff, grey, yellow, skill)
+            local ups = (info.numSkillUps and info.numSkillUps > 0) and info.numSkillUps or 1
+            nextList[#nextList + 1] = { recipeID = recipeID, name = info.name or ("Recipe " .. recipeID), icon = info.icon,
+                diff = diff, grey = grey, yellow = yellow, green = green, ups = info.numSkillUps, chance = chance, mats = mats,
+                value = ups * (chance or LV.GUESS[diff] or 0) / math.max(1, mats), -- expected points per material
+                bags = bagsN, all = allN, learned = true }
+        end
+    end
+    if measure then
+        lvl.stableNameW = nameW -- the longest name of any recipe you know in this profession
+        lvl.stableReasonW = math.max(reasonW, TextWidth("Not enough materials"), TextWidth("Click a recipe to craft"),
+            TextWidth("In combat"), TextWidth("Bag room for 999"), TextWidth("Bags full"))
+        -- recipes with no stations or tools listed may just not be loaded yet: measure again,
+        -- up to 3 times, then keep the result (many recipes really need nothing)
+        if lvl.triesKey ~= measureKey then lvl.triesKey, lvl.tries = measureKey, 0 end
+        lvl.tries = lvl.tries + 1
+        lvl.measureKey = (not missingReq or lvl.tries >= 3) and measureKey or nil
+    end
+    local byValue = not (db and db.lvlSort == "color")
+    local makeFirst = true -- recipes you can make now always come first
+    table.sort(nextList, function(a, b)
+        if makeFirst then
+            local ma, mb = (a.all or 0) > 0, (b.all or 0) > 0
+            if ma ~= mb then return ma end -- what you can make now first
+        end
+        if byValue then
+            local ka, kb = a.chance ~= nil, b.chance ~= nil
+            if ka ~= kb then return ka end -- a known chance before a guess
+            if a.value ~= b.value then return a.value > b.value end -- most skill per material
+        end
+        if a.diff ~= b.diff then return a.diff < b.diff end -- orange, then yellow, then green
+        local ga, gb = a.grey or 9999, b.grey or 9999
+        if ga ~= gb then return ga < gb end -- the one that goes grey soonest first
+        return a.name < b.name
+    end)
+end
+
+local nextRows = {}
+local lvlSelected -- recipe the Create bar crafts: the one last clicked in the list
+local UpdateCreateBar -- defined with the Create bar below
+local function NextRow(i)
+    if nextRows[i] then return nextRows[i] end
+    local r = CreateFrame("Button", nil, lvlContent)
+    r:SetHeight(LV_ROW)
+    r:SetPoint("TOPLEFT", 0, -(i - 1) * LV_ROW)
+    r:SetPoint("TOPRIGHT", 0, -(i - 1) * LV_ROW)
+    r.sel = r:CreateTexture(nil, "BACKGROUND") -- the recipe the Create bar works on
+    r.sel:SetAllPoints()
+    r.sel:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.18)
+    r.sel:Hide()
+    r.hl = r:CreateTexture(nil, "HIGHLIGHT")
+    r.hl:SetAllPoints()
+    r.hl:SetColorTexture(1, 1, 1, 0.08)
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(16, 16)
+    r.icon:SetPoint("LEFT", 2, 0)
+    r.skill = r:CreateTexture(nil, "ARTWORK")
+    r.skill:SetSize(14, 14)
+    r.skill:SetPoint("LEFT", r.icon, "RIGHT", 2, 0)
+    -- three columns from the right, so they line up down the list: make, chance, next color point
+    r.nextAt = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.nextAt:SetPoint("RIGHT", -2, 0)
+    r.nextAt:SetWidth(84)
+    r.nextAt:SetJustifyH("LEFT")
+    r.nextAt:SetWordWrap(false)
+    r.pct = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.pct:SetPoint("RIGHT", r.nextAt, "LEFT", -6, 0)
+    r.pct:SetWidth(34)
+    r.pct:SetJustifyH("RIGHT")
+    r.make = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.make:SetPoint("RIGHT", r.pct, "LEFT", -6, 0)
+    r.make:SetWidth(52)
+    r.make:SetJustifyH("RIGHT")
+    r.make:SetWordWrap(false)
+    r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    r.name:SetPoint("LEFT", r.icon, "RIGHT", 20, 0)
+    r.name:SetPoint("RIGHT", r.make, "LEFT", -6, 0)
+    r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
+    r:SetScript("OnEnter", function(self)
+        local e = self.entry
+        if not e then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(e.name, 1, 1, 1)
+        local colors = { [0] = "Orange: a skill point every craft", [1] = "Yellow: a good chance of a skill point", [2] = "Green: a small chance of a skill point" }
+        local c = SKILL_COLOR[e.diff]
+        GameTooltip:AddLine(colors[e.diff] or "", c[1], c[2], c[3])
+        if e.chance then
+            GameTooltip:AddLine("Chance of a skill point: " .. math.floor(e.chance * 100 + 0.5) .. "%", 1, 1, 1)
+        else
+            GameTooltip:AddLine("Chance of a skill point: not known yet", 1, 1, 1)
+            GameTooltip:AddLine("It shows once this recipe has changed color while you level.", 0.7, 0.7, 0.7, true)
+        end
+        local function lv(v) return v and tostring(v) or "?" end
+        GameTooltip:AddLine("Yellow at " .. lv(e.yellow) .. ", green at " .. lv(e.green) .. ", grey at " .. lv(e.grey), 0.8, 0.8, 0.8)
+        if e.mats and e.mats > 0 then GameTooltip:AddLine(e.mats .. (e.mats == 1 and " material per craft" or " materials per craft"), 0.8, 0.8, 0.8) end
+        if e.ups and e.ups > 1 then GameTooltip:AddLine(e.ups .. " points per craft", 0.8, 0.8, 0.8) end
+        local mats = Materials(e.recipeID)
+        if #mats > 0 then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine("Materials (have / need):", GOLD[1], GOLD[2], GOLD[3])
+            for _, m in ipairs(mats) do
+                local name = GetItemInfo(m.itemID)
+                local bags = GetCount(m.itemID) or 0
+                local all = GetCount(m.itemID, true) or bags
+                local r, g, b = 1, 0.35, 0.35
+                if bags >= m.need then r, g, b = 0.3, 1, 0.3 elseif all >= m.need then r, g, b = 1, 0.85, 0.2 end
+                local cnt = bags .. " / " .. m.need
+                if all > bags then cnt = "(+" .. (all - bags) .. " bank) " .. cnt end
+                GameTooltip:AddDoubleLine("  " .. (name or "Loading..."), cnt, 0.9, 0.9, 0.9, r, g, b)
+            end
+        end
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine("Click: open this recipe and pin its materials", 0.6, 0.8, 1)
+        GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", GameTooltip_Hide)
+    r:SetScript("OnClick", function(self)
+        local e = self.entry
+        if not e then return end
+        GameTooltip:Hide()
+        lvlSelected = e.recipeID
+        for _, row in ipairs(nextRows) do row.sel:SetShown(row.entry ~= nil and row.entry.recipeID == lvlSelected) end
+        UpdateCreateBar()
+        SelectInWindow(e.recipeID)
+        local itemID = recipeItem[e.recipeID]
+        if itemID == nil then itemID = OutputItemID(e.recipeID) or false; recipeItem[e.recipeID] = itemID end
+        local d = itemID and ItemDetails(itemID)
+        if d then -- the same pinned popup as the search list: click a material to search the AH
+            pinned = { recipeID = e.recipeID, itemID = itemID, learned = true, d = d }
+            ShowCompare(pinned)
+        end
+    end)
+    nextRows[i] = r
+    return r
+end
+
+-- Create bar: like the Professions window's, for the recipe clicked in the list.
+-- Greyed out, with the reason in red, when it can't craft (station or tool missing,
+-- no materials, in combat). The game does the crafting.
+lvl.createArea = 28 -- the bar's row, between Sort and the list (placed in LevelRedraw)
+;(function() -- its own function: a function gets its own room under Lua's 200-locals limit
+local createBar = CreateFrame("Frame", nil, lvl)
+lvl.createBar = createBar
+createBar:SetHeight(24)
+local createReason = lvl:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+lvl.createReason = createReason
+createReason:SetPoint("LEFT", lvlSort, "RIGHT", 12, 0) -- beside the Sorted button
+createReason:SetPoint("RIGHT", lvl, "RIGHT", -10, 0)
+createReason:SetJustifyH("RIGHT")
+createReason:SetWordWrap(false)
+local createAllBtn = CreateFrame("Button", nil, createBar, "UIPanelButtonTemplate")
+createAllBtn:SetSize(112, 22)
+createAllBtn:SetPoint("LEFT", 0, 0)
+local createBtn = CreateFrame("Button", nil, createBar, "UIPanelButtonTemplate")
+createBtn:SetSize(80, 22)
+createBtn:SetPoint("RIGHT", 0, 0)
+createBtn:SetText("Create")
+local countBox = CreateFrame("EditBox", nil, createBar, "InputBoxTemplate")
+countBox:SetSize(34, 18)
+countBox:SetPoint("RIGHT", createBtn, "LEFT", -34, 0)
+countBox:SetAutoFocus(false)
+countBox:SetNumeric(true)
+countBox:SetJustifyH("CENTER")
+countBox:SetMaxLetters(3)
+local function Arrow(dir)
+    local b = CreateFrame("Button", nil, createBar)
+    b:SetSize(22, 22)
+    local base = dir < 0 and "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-" or "Interface\\Buttons\\UI-SpellbookIcon-NextPage-"
+    b:SetNormalTexture(base .. "Up")
+    b:SetPushedTexture(base .. "Down")
+    b:SetDisabledTexture(base .. "Disabled")
+    b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    return b
+end
+local decBtn = Arrow(-1)
+decBtn:SetPoint("RIGHT", countBox, "LEFT", -6, 0)
+local incBtn = Arrow(1)
+incBtn:SetPoint("LEFT", countBox, "RIGHT", 2, 0)
+-- "Bag Space: 12 remaining", always shown, in the middle of the bar
+local bagLabel = createBar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+bagLabel:SetPoint("LEFT", createAllBtn, "RIGHT", 8, 0)
+bagLabel:SetPoint("RIGHT", decBtn, "LEFT", -8, 0)
+bagLabel:SetJustifyH("CENTER")
+bagLabel:SetWordWrap(false)
+lvl.bagLabel = bagLabel
+
+local function SetOn(b, on) -- remember the state too, so it can be checked
+    b.kpsOn = on and true or false
+    if b.SetEnabled then b:SetEnabled(b.kpsOn) end
+end
+local function SelectedEntry()
+    if not lvlSelected then return nil end
+    for _, e in ipairs(nextList) do if e.recipeID == lvlSelected then return e end end
+end
+-- a station or tool the game says is missing, for example "Anvil"
+local function MissingRequirement(recipeID)
+    if not C_TradeSkillUI.GetRecipeRequirements then return nil end
+    local ok, reqs = pcall(C_TradeSkillUI.GetRecipeRequirements, recipeID)
+    if not ok or type(reqs) ~= "table" then return nil end
+    local missing = {}
+    for _, q in ipairs(reqs) do if q.met == false and q.name then missing[#missing + 1] = q.name end end
+    return #missing > 0 and table.concat(missing, ", ") or nil
+end
+local function Count() return tonumber(countBox:GetText() or "") or 1 end
+-- How many crafts fit in your bags: free slots in your backpack and normal bags (not the reagent
+-- bag or profession bags), plus room left in stacks of the item you already carry. Counted
+-- carefully: slots the materials free up as they're used are not counted. nil = no item made.
+-- free slots in your backpack and normal bags (not the reagent bag or profession bags); nil = can't tell
+local function BagFree()
+    local numFree = (C_Container and C_Container.GetContainerNumFreeSlots) or GetContainerNumFreeSlots
+    if type(numFree) ~= "function" then return nil end
+    local free, counted = 0, false
+    for bag = 0, (NUM_BAG_SLOTS or 4) do
+        local okF, n, family = pcall(numFree, bag)
+        if okF and type(n) == "number" then
+            counted = true
+            if family == nil or family == 0 then free = free + n end -- normal bags only
+        end
+    end
+    return counted and free or nil
+end
+local function CraftsThatFit(recipeID)
+    local itemID = recipeItem[recipeID]
+    if itemID == nil then itemID = OutputItemID(recipeID) or false; recipeItem[recipeID] = itemID end
+    if not itemID then return nil end
+    local per = 1
+    local ok, schem = pcall(C_TradeSkillUI.GetRecipeSchematic, recipeID, false)
+    if ok and schem and (schem.quantityMax or schem.quantityMin) then per = math.max(1, schem.quantityMax or schem.quantityMin) end
+    local info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local stack = info and select(8, info(itemID)) or nil
+    stack = (type(stack) == "number" and stack > 0) and stack or 1 -- not loaded yet: count it as one per slot
+    local free = BagFree()
+    if not free then return nil end -- can't tell: don't block crafting
+    local have = GetCount(itemID) or 0
+    local partial = (stack > 1 and have > 0) and ((stack - have % stack) % stack) or 0
+    return math.floor((free * stack + partial) / per)
+end
+
+function UpdateCreateBar() -- assigns the local declared above
+    local e = SelectedEntry()
+    local n = e and e.bags or 0
+    local fit = e and CraftsThatFit(e.recipeID)
+    local roomNote
+    if fit and n > 0 and fit < n then
+        if fit >= 1 then roomNote = "Bag room for " .. fit end
+        n = math.max(0, fit) -- Create All and the count stop at what fits
+    end
+    createAllBtn:SetText("Create All [" .. n .. "]")
+    local reason, color
+    if not e then
+        reason, color = "Click a recipe to craft", DIM_C
+    elseif InCombatLockdown() then
+        reason, color = "In combat", RED_C
+    else
+        local miss = MissingRequirement(e.recipeID)
+        if miss then reason, color = "Requires: " .. miss, RED_C
+        elseif (e.bags or 0) < 1 then reason, color = "Not enough materials", RED_C
+        elseif n < 1 then reason, color = "Bags full", RED_C end
+    end
+    local can = e ~= nil and reason == nil
+    createBar.maxCount = can and n or 0
+    if can and roomNote then
+        createReason:SetText(roomNote) -- can craft, but fewer than the materials allow
+        createReason:SetTextColor(YELLOW_C[1], YELLOW_C[2], YELLOW_C[3])
+    elseif can then
+        createReason:SetText(e.name)
+        createReason:SetTextColor(1, 1, 1)
+    else
+        createReason:SetText(reason)
+        createReason:SetTextColor(color[1], color[2], color[3])
+    end
+    -- bag space, by how full your bags are only: green with 4 or more free, orange with 1 to 3, red at 0
+    local free = BagFree()
+    if free then
+        bagLabel:SetText("Bag Space: " .. free .. " remaining")
+        local bc = (free <= 0 and { 1, 0.3, 0.3 }) or (free <= 3 and { 1, 0.55, 0.1 }) or { 0.3, 1, 0.3 }
+        bagLabel:SetTextColor(bc[1], bc[2], bc[3])
+        -- flash as the bags fill: 3 times when it turns orange (3 or fewer free), then once
+        -- each time a slot is used while 1 or 2 are left. Never when slots open up or at red.
+        local last = bagLabel.lastFree
+        if last and free < last then
+            local flashes = (last > 3 and free <= 3 and free >= 1 and 3) or (free >= 1 and free <= 2 and 1) or 0
+            if flashes > 0 then
+                bagLabel.flashLeft = flashes * 2 -- each flash: dim, then back
+                bagLabel.flashTime = 0
+            end
+        end
+        bagLabel.lastFree = free
+    else
+        bagLabel:SetText("")
+    end
+    -- a longer reason than the panel was sized for: refit the width (LevelRedraw counts it)
+    local need = lvl.ReasonLeft() + TextWidth(createReason:GetText()) + 14 + 4
+    if need > (f:GetWidth() or 0) + 0.5 and lvl:IsShown() then Queue(0) end
+    local c = math.max(1, math.min(math.max(n, 1), Count()))
+    if not countBox:HasFocus() then countBox:SetText(tostring(can and c or (n > 0 and c or 1))) end
+    SetOn(createAllBtn, can)
+    SetOn(createBtn, can)
+    SetOn(decBtn, can and c > 1)
+    SetOn(incBtn, can and c < n)
+    countBox:SetEnabled(can)
+end
+local function Craft(count)
+    local e = SelectedEntry()
+    UpdateCreateBar()
+    if not (e and createBtn.kpsOn and count and count >= 1) then return end
+    C_TradeSkillUI.CraftRecipe(e.recipeID, count)
+end
+createBtn:SetScript("OnClick", function() UpdateCreateBar() Craft(math.min(Count(), createBar.maxCount or 0)) end)
+createAllBtn:SetScript("OnClick", function() UpdateCreateBar() Craft(createBar.maxCount) end)
+decBtn:SetScript("OnClick", function() countBox:SetText(tostring(math.max(1, Count() - 1))) UpdateCreateBar() end)
+incBtn:SetScript("OnClick", function() countBox:SetText(tostring(Count() + 1)) UpdateCreateBar() end)
+countBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() UpdateCreateBar() end)
+countBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() UpdateCreateBar() end)
+countBox:SetScript("OnEditFocusLost", function() UpdateCreateBar() end)
+-- walking to or away from an anvil changes nothing the list hears about: check twice a second
+local barWait = 0
+local FLASH_STEP = 0.15 -- seconds per half of a flash
+-- closing the panel forgets the count, so bags filled while it was closed don't flash on open
+createBar:SetScript("OnHide", function() bagLabel.lastFree = nil; bagLabel.flashLeft = 0; bagLabel:SetAlpha(1) end)
+createBar:SetScript("OnUpdate", function(_, elapsed)
+    if (bagLabel.flashLeft or 0) > 0 then
+        bagLabel.flashTime = (bagLabel.flashTime or 0) + (elapsed or 0)
+        while bagLabel.flashTime >= FLASH_STEP and bagLabel.flashLeft > 0 do
+            bagLabel.flashTime = bagLabel.flashTime - FLASH_STEP
+            bagLabel.flashLeft = bagLabel.flashLeft - 1
+        end
+        bagLabel:SetAlpha((bagLabel.flashLeft % 2 == 1) and 0.15 or 1) -- odd steps dim, even steps bright
+    end
+    barWait = barWait + (elapsed or 0)
+    if barWait < 0.5 then return end
+    barWait = 0
+    UpdateCreateBar()
+end)
+lvl.SelectedEntry = SelectedEntry
+-- where the reason line starts, from the panel's left edge: inset 4, Sorted button 8 + 118, gap 12
+function lvl.ReasonLeft() return 4 + 8 + 118 + 12 end
+end)() -- Create bar block
+
+local function LevelRedraw()
+    if not db then return end
+    if not lvl:IsShown() then return end -- nothing to work out while the Search tab is showing
+    local profs = LV.AllMyProfessions()
+    local open = ProfessionOpen() and not viewingOther
+    local openName = open and ProfessionName() or nil
+    local mem
+    if db then
+        db.lvl = db.lvl or {}
+        db.lvl[LV.CharKey()] = db.lvl[LV.CharKey()] or {}
+        mem = db.lvl[LV.CharKey()]
+    end
+    -- the open profession: work out what gives skill now, and remember how many for the list above
+    local cur
+    for _, p in ipairs(profs) do if p.name == openName then cur = p end end
+    if cur and not LV.AtCap(cur) then
+        ComputeNext(cur.skill, cur.name)
+        mem[cur.name] = #nextList
+    elseif cur then
+        wipe(nextList)
+        mem[cur.name] = 0
+    end
+    if not lvl:IsShown() then return end
+
+    -- Your professions
+    for i, p in ipairs(profs) do
+        local r = ProfRow(i)
+        r.icon:SetTexture(p.icon)
+        r.name:SetText(p.name)
+        r.sel:SetShown(p.name == openName)
+        local capped = LV.AtCap(p)
+        r.skill:SetText(p.skill .. " / " .. p.max)
+        if capped then r.skill:SetTextColor(GOLD[1], GOLD[2], GOLD[3]) else r.skill:SetTextColor(1, 1, 1) end
+        local note, nc = nil, DIM_C
+        if capped then note, nc = LV.CapNote(p), YELLOW_C
+        elseif LV.NO_RECIPES[p.line] then note = "no recipes"
+        elseif mem and mem[p.name] ~= nil then
+            local n = mem[p.name]
+            note = n == 0 and "nothing gives skill" or (n .. (n == 1 and " recipe gives skill" or " recipes give skill"))
+            nc = n == 0 and RED_C or GREY_C
+        else note = "open it once" end
+        r.note:SetText(note or "")
+        r.note:SetTextColor(nc[1], nc[2], nc[3])
+        r:Show()
+    end
+    for i = #profs + 1, #profRows do profRows[i]:Hide() end
+    if #profs == 0 then
+        profHead:SetText("Your professions: none yet")
+    else
+        profHead:SetText("Your professions")
+    end
+
+    -- Craft next
+    local top = 26 + math.max(1, #profs) * 18 + 10
+    nextHead:ClearAllPoints()
+    nextHead:SetPoint("TOPLEFT", 10, -top)
+    nextHead:SetPoint("RIGHT", -10, 0)
+    nextMsg:ClearAllPoints()
+    nextMsg:SetPoint("TOPLEFT", 10, -(top + 16))
+    nextMsg:SetPoint("RIGHT", -10, 0)
+    lvlSort:ClearAllPoints()
+    lvlSort:SetPoint("TOPLEFT", 8, -(top + 18))
+    lvlSort.text:SetText(db.lvlSort == "color" and "Sorted: Color" or "Sorted: Best value") -- what the list is sorted by now; click to switch
+    -- the Create bar sits right above the list
+    lvl.createBar:ClearAllPoints()
+    lvl.createBar:SetPoint("TOPLEFT", 8, -(top + 42))
+    lvl.createBar:SetPoint("TOPRIGHT", -8, -(top + 42))
+    lvlScroll:ClearAllPoints()
+    lvlScroll:SetPoint("TOPLEFT", 6, -(top + 42 + lvl.createArea))
+    lvlScroll:SetPoint("BOTTOMRIGHT", -26, 4)
+    local msg, maxed
+    if not ProfessionOpen() then
+        nextHead:SetText("Craft next")
+        msg = "Open one of your professions to see what to craft next."
+    elseif viewingOther then
+        nextHead:SetText("Craft next")
+        msg = "This is " .. (otherName or "someone else") .. "'s profession. Open one of yours to see what to craft next."
+    elseif not cur then
+        nextHead:SetText("Craft next: " .. (openName or "this profession"))
+        msg = "This profession isn't one of yours."
+    else
+        nextHead:SetText("Craft next: " .. cur.name .. " " .. cur.skill .. " / " .. cur.max)
+        if LV.AtCap(cur) then
+            local nextRank = LV.NEXT_RANK[cur.max]
+            if nextRank then
+                msg = "At " .. cur.max .. ": nothing gives skill until you train " .. nextRank .. "."
+            else
+                msg, maxed = "", true -- the top rank, maxed: the congratulations below instead
+            end
+        elseif #nextList == 0 then
+            msg = "None of your learned recipes give skill now. Learn new ones from your trainer."
+        end
+    end
+    nextMsg:SetText(msg or "")
+    nextMsg:SetShown(msg ~= nil and not maxed)
+    -- the profession at its very top: a big congratulations in place of the list
+    if not lvl.congrats then
+        lvl.congrats = lvl:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+        lvl.congrats:SetText("CONGRATULATIONS")
+        lvl.congrats:SetTextColor(0.2, 1, 0.2) -- bright green
+        lvl.maxLine = lvl:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        lvl.maxLine:SetText("Your skills are at MAX level")
+        lvl.maxLine:SetTextColor(1, 1, 0) -- bright yellow
+    end
+    lvl.congrats:ClearAllPoints()
+    lvl.congrats:SetPoint("TOP", lvl, "TOP", 0, -(top + 24))
+    lvl.maxLine:ClearAllPoints()
+    lvl.maxLine:SetPoint("TOP", lvl.congrats, "BOTTOM", 0, -8)
+    lvl.congrats:SetShown(maxed and true or false)
+    lvl.maxLine:SetShown(maxed and true or false)
+    lvlSort:SetShown(msg == nil)
+    lvl.createBar:SetShown(msg == nil)
+    lvl.createReason:SetShown(msg == nil)
+    local list = msg and {} or nextList
+    for i, e in ipairs(list) do
+        local r = NextRow(i)
+        r.entry = e
+        r.sel:SetShown(e.recipeID == lvlSelected)
+        r.icon:SetTexture(e.icon)
+        local atlas = SKILL_ATLAS[e.diff]
+        r.skill:SetShown(atlas and r.skill.SetAtlas and pcall(r.skill.SetAtlas, r.skill, atlas) and true or false)
+        local best = i == 1 and db.lvlSort ~= "color" and #list > 1 and e.chance ~= nil
+        r.name:SetText((best and "|cffffd100Best|r " or "") .. e.name)
+        local make
+        if e.bags == nil then make = ""
+        elseif e.bags > 0 then make = "|cff4dff4dmake " .. e.bags .. "|r"
+        elseif (e.all or 0) > 0 then make = "|cffffd933bank " .. e.all .. "|r"
+        else make = "|cffff5959make 0|r" end
+        local pct = e.chance and (math.floor(e.chance * 100 + 0.5) .. "%") or "?"
+        -- the next color point: orange shows yellow, yellow shows green, green shows grey
+        local nextAt
+        if e.diff == 0 then nextAt = "yellow at " .. (e.yellow or "?")
+        elseif e.diff == 1 then nextAt = "green at " .. (e.green or "?")
+        else nextAt = "grey at " .. (e.grey or "?") end
+        r.make:SetText(make)
+        local pc = SKILL_COLOR[e.diff] or { 1, 1, 1 } -- the chance in the arrow's color
+        r.pct:SetText(Hex(pc) .. pct .. "|r")
+        r.nextAt:SetText("|cff808080" .. nextAt .. "|r") -- information only: dimmed
+        r:Show()
+    end
+    for i = #list + 1, #nextRows do nextRows[i]:Hide(); nextRows[i].entry = nil end
+    if lvlSelected and not lvl.SelectedEntry() then lvlSelected = nil end -- it no longer gives skill, or another profession
+    UpdateCreateBar()
+    lvlContent:SetHeight(math.max(1, #list * LV_ROW))
+    lvlContent:SetWidth(math.max(1, lvlScroll:GetWidth() or 290))
+    lvlScroll.listHeight = #list * LV_ROW
+    -- panel height: title (47) and the tab down to the list above the rows; spare space and footer (27) below
+    if msg then
+        -- a message only, no rows (the congratulations needs more room)
+        ApplyHeight("leveling", 47 + top + (maxed and 90 or 46) + 27, 0, LV_ROW, 0, maxed and math.max(MIN_W, TextWidth("Your skills are at MAX level") * 1.4 + 60) or MIN_W)
+    else
+        -- widest line: insets 4 + 6, icon and arrow 38, the name (with Best), a gap,
+        -- the columns (52 + 6 + 34 + 6 + 84 + 2), scroll bar 26, inset 4
+        -- a fixed width for this profession: any recipe you know, with the Best tag, fits the list,
+        -- and any name or reason fits beside the Sorted button (its left edge, the text, its right edge)
+        local plainW = lvl.stableNameW or 0
+        local nameW = TextWidth("Best ") + plainW
+        local listW = 4 + 6 + 38 + nameW + NAME_GAP + 184 + 26 + 4
+        local reasonW = math.max(plainW, lvl.stableReasonW or 0, TextWidth(lvl.createReason:GetText()))
+        local fieldW = lvl.ReasonLeft() + reasonW + 14 + 4
+        -- the Create bar row: insets, Create All 112, the bag label, arrows, count and Create (22+6+34+34+80)
+        local barW = 4 + 8 + 112 + 8 + TextWidth("Bag Space: 999 remaining") + 8 + 176 + 8 + 4
+        fieldW = math.max(fieldW, barW)
+        ApplyHeight("leveling", 47 + top + 42 + lvl.createArea, 8 + 27, LV_ROW, #list, math.max(listW, fieldW))
+    end
+    UpdateLvlScrollBar()
+end
+LevelRedrawFn = LevelRedraw -- assigns the local declared above
+
+-- Tabs: Search and Leveling
+local function ApplyTabs()
+    local lev = db and db.tab == "leveling"
+    for _, t in ipairs({ searchTab, levelTab }) do
+        local on = (t == levelTab) == (lev and true or false)
+        -- selected: solid gold with dark text; the other: a clear light border and light text
+        if on then
+            t:SetBackdropColor(GOLD[1], GOLD[2], GOLD[3], 1)
+            t:SetBackdropBorderColor(1, 0.95, 0.6, 1)
+            t.text:SetTextColor(0.1, 0.08, 0.02)
+        else
+            t:SetBackdropColor(0.16, 0.17, 0.21, 1)
+            t:SetBackdropBorderColor(0.75, 0.75, 0.75, 1)
+            t.text:SetTextColor(0.92, 0.92, 0.92)
+        end
+    end
+    lvl:SetShown(lev and true or false)
+    if lev then LevelRedraw() else Redraw() end -- each tab sets the panel height to fit its list
+end
+function SetTab(name) -- assigns the local declared above
+    if not db then return end
+    db.tab = name
+    Unpin()
+    ApplyTabs()
+end
+lvlSort:SetScript("OnClick", function()
+    db.lvlSort = (db.lvlSort == "color") and "value" or "color"
+    LevelRedraw()
+end)
+lvlSort:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Sorted by " .. (db.lvlSort == "color" and "color" or "best value"))
+    GameTooltip:AddLine("Best value: the most expected skill points for the fewest materials first (uses the chance shown on each row).", 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine("Color: orange, then yellow, then green.", 0.8, 0.8, 0.8, true)
+    GameTooltip:AddLine("Click to switch.", 0.6, 0.8, 1)
+    GameTooltip:Show()
+end)
+lvlSort:SetScript("OnLeave", GameTooltip_Hide)
+searchTab:SetScript("OnClick", function() SetTab("search") end)
+levelTab:SetScript("OnClick", function() SetTab("leveling") end)
+levelTab:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Leveling")
+    GameTooltip:AddLine("Your professions and, for the open one, the recipes that give skill now.", 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+end)
+levelTab:SetScript("OnLeave", GameTooltip_Hide)
+searchTab:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Search")
+    GameTooltip:AddLine("Search the open profession by level.", 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+end)
+searchTab:SetScript("OnLeave", GameTooltip_Hide)
+f:HookScript("OnShow", function() ApplyTabs() end)
+
+----------------------------------------------------------------------
+-- Size: drag the corner grip for the height, within the open tab's limits (see
+-- ApplyHeight); each tab remembers its own. The width sets itself to fit the list.
+----------------------------------------------------------------------
+local ApplySize -- defined below
+;(function() -- its own function: a function gets its own room under Lua's 200-locals limit
+if f.SetResizable then f:SetResizable(true) end
+SetBounds(MIN_W, MAX_H, MAX_W)
+local grip = CreateFrame("Button", nil, f)
+grip:SetSize(16, 16)
+grip:SetPoint("BOTTOMRIGHT", -3, 3)
+grip:SetFrameLevel((f:GetFrameLevel() or 1) + 40) -- above the Leveling view
+grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+local function TabKey() return (db and db.tab == "leveling") and "leveling" or "search" end
+grip:SetScript("OnMouseDown", function(_, button)
+    if button ~= "LeftButton" or InCombatLockdown() then return end
+    local lim = heightLimits[TabKey()]
+    if lim then SetBounds(lim.minH, lim.maxH, lim.maxW) end
+    sizing = true
+    f:StartSizing("BOTTOM") -- height only: the width sets itself
+end)
+grip:SetScript("OnMouseUp", function()
+    if not sizing then return end
+    sizing = false
+    f:StopMovingOrSizing()
+    local lim = heightLimits[TabKey()]
+    local w = lim and lim.maxW or MIN_W
+    local h = f:GetHeight() or 0
+    if lim then h = math.max(lim.minH, math.min(lim.maxH, h)) end
+    h = math.floor(h + 0.5)
+    f:SetSize(w, h)
+    if db then
+        db.heights = db.heights or {}
+        db.heights[TabKey()] = h
+    end
+    if f:IsShown() then Dock() end -- back beside the Professions window at the new size
+    Queue(0)
+end)
+grip:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("Drag to change the height")
+    GameTooltip:Show()
+end)
+grip:SetScript("OnLeave", GameTooltip_Hide)
+f:HookScript("OnSizeChanged", function() if sizing then Queue(0.05) end end)
+function ApplySize() -- assigns the local declared above
+    if not db then return end
+    -- settings from 1.3.0 test builds: the width now sets itself
+    db.size, db.sizeLocked, db.width = nil, nil, nil
+    db.lvlMakeFirst = nil -- the "Can make first" check box is gone: recipes you can make always come first
+end
+end)() -- size block
+
+----------------------------------------------------------------------
 -- Events
 ----------------------------------------------------------------------
 local tradeOpen = false -- a Professions window is open
@@ -1306,6 +2234,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
         usableCheck:SetChecked(db.usableOnly and true or false)
         gearCheck:SetChecked(db.gearOnly and true or false)
         box:SetText(db.query or "")
+        ApplySize()
     elseif not db then
         return
     elseif event == "TRADE_SKILL_SHOW" then
@@ -1338,6 +2267,7 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
         if f:IsShown() then Queue() end
     elseif event == "BAG_UPDATE_DELAYED" then -- material counts changed
         if cmp:IsShown() and cmp.res then ShowCompare(cmp.res) end
+        if lvl:IsShown() then Queue(1) end -- what you can make on the Leveling tab
     elseif event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then -- another profession opened
         Unpin()
         snap.valid = false
@@ -1359,9 +2289,16 @@ SlashCmdList.KOOTSPROFESSIONSSEARCHER = function(msg)
         Print("v" .. VERSION .. " by Kootenay Brown")
         print("  |cffffd100/kps|r  show or hide the search panel")
         print("  |cffffd100/kps <search>|r  search, for example /kps 17 or /kps 15-30 boots")
+        print("  |cffffd100/kps level|r  open the Leveling tab")
+        return
+    end
+    if msg == "level" or msg == "leveling" then
+        SetTab("leveling")
+        SetOpen(true)
         return
     end
     if msg ~= "" then
+        SetTab("search")
         box:SetText(msg)
         st.query = msg
         SetOpen(true)
@@ -1373,6 +2310,7 @@ end
 ----------------------------------------------------------------------
 -- Koot's Addons: the shared minimap button, its menu and the Options pages
 ----------------------------------------------------------------------
+;(function() -- its own function: a function gets its own room under Lua's 200-locals limit
 local LOGO = "Interface\\AddOns\\KootsProfessionsSearcher\\Logo"
 local NOTE = "Opens your profession, with the search panel beside it."
 local NO_WINDOW = { [356] = true, [794] = true } -- Fishing and Archaeology have no recipe window
@@ -1484,7 +2422,7 @@ KootsHub:Register({
     logo = LOGO,
     icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
     notes = "Search the open profession by the crafted item's required level, and see which items you can use.",
-    slash = { "/kps  show or hide the search panel", "/kps <search>  search, for example /kps 17 or /kps 15-30 boots", "/kps help  commands" },
+    slash = { "/kps  show or hide the search panel", "/kps <search>  search, for example /kps 17 or /kps 15-30 boots", "/kps level  open the Leveling tab", "/kps help  commands" },
     onClick = Toggle,
     note = NOTE,
     getDB = function() return db end,
@@ -1502,3 +2440,4 @@ function KootsProfessionsSearcher_OnCompartmentEnter(_, frame)
     GameTooltip:Show()
 end
 function KootsProfessionsSearcher_OnCompartmentLeave() GameTooltip:Hide() end
+end)() -- Koot's Addons block
