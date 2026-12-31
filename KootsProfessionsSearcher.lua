@@ -1341,7 +1341,9 @@ function ShowCompare(res) -- assigns the local declared above
     cmp:EnableMouse(isPinned and true or false)
     cmp:SetHeight(16 + n * 14)
     cmp:ClearAllPoints()
-    cmp:SetPoint("TOPLEFT", f, "TOPRIGHT", 4, 0)
+    -- beside the panel, or past the Characters list when that shows on the Leveling tab
+    local beside = (f.kpsChars and f.kpsChars:IsVisible()) and f.kpsChars or f
+    cmp:SetPoint("TOPLEFT", beside, "TOPRIGHT", 4, 0)
     cmp.res = res
     cmp:Show()
     if loading and (res.matTries or 0) < 20 then -- item names still coming from the server: try again shortly
@@ -1376,6 +1378,7 @@ f:HookScript("OnHide", function() Unpin() end)
 local LV = {} -- the Leveling tab's helpers and settings, in one table (Lua allows 200 top-level names)
 LV.NEXT_RANK = { [75] = "Journeyman", [150] = "Expert", [225] = "Artisan" }
 LV.NO_RECIPES = { [356] = true, [794] = true } -- Fishing, Archaeology
+LV.GATHER = { [182] = true, [186] = true, [393] = true } -- Herbalism, Mining, Skinning: they level by gathering
 local LV_ROW = 20
 
 local lvl = CreateFrame("Frame", nil, f)
@@ -1503,6 +1506,12 @@ end
 
 -- Color levels from KootsProfessionsSearcher_Levels.lua: name -> yellow, green, grey
 LV.levelCache = {}
+-- the make column fits "bank 9999" in the list font; bigger counts show as 9999+
+function LV.MakeW()
+    if not LV.makeW then LV.makeW = math.ceil(TextWidth("bank 9999")) + 6 end
+    return LV.makeW
+end
+function LV.Count(n) return n > 9999 and "9999+" or tostring(n) end
 function LV.LevelsFor(profName)
     if not profName then return nil end
     if LV.levelCache[profName] ~= nil then return LV.levelCache[profName] or nil end
@@ -1664,7 +1673,7 @@ local function NextRow(i)
     r.pct:SetJustifyH("RIGHT")
     r.make = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     r.make:SetPoint("RIGHT", r.pct, "LEFT", -6, 0)
-    r.make:SetWidth(52)
+    r.make:SetWidth(LV.MakeW()) -- wide enough for "bank 9999"
     r.make:SetJustifyH("RIGHT")
     r.make:SetWordWrap(false)
     r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -1973,6 +1982,7 @@ local function LevelRedraw()
             local n = mem[p.name]
             note = n == 0 and "nothing gives skill" or (n .. (n == 1 and " recipe gives skill" or " recipes give skill"))
             nc = n == 0 and RED_C or GREY_C
+            if n == 0 and LV.GATHER[p.line] then note, nc = "levels by gathering", DIM_C end
         else note = "open it once" end
         r.note:SetText(note or "")
         r.note:SetTextColor(nc[1], nc[2], nc[3])
@@ -2022,6 +2032,8 @@ local function LevelRedraw()
             else
                 msg, maxed = "", true -- the top rank, maxed: the congratulations below instead
             end
+        elseif #nextList == 0 and LV.GATHER[cur.line] then
+            msg = cur.name .. " levels by gathering, not by crafting."
         elseif #nextList == 0 then
             msg = "None of your learned recipes give skill now. Learn new ones from your trainer."
         end
@@ -2058,8 +2070,8 @@ local function LevelRedraw()
         r.name:SetText((best and "|cffffd100Best|r " or "") .. e.name)
         local make
         if e.bags == nil then make = ""
-        elseif e.bags > 0 then make = "|cff4dff4dmake " .. e.bags .. "|r"
-        elseif (e.all or 0) > 0 then make = "|cffffd933bank " .. e.all .. "|r"
+        elseif e.bags > 0 then make = "|cff4dff4dmake " .. LV.Count(e.bags) .. "|r"
+        elseif (e.all or 0) > 0 then make = "|cffffd933bank " .. LV.Count(e.all) .. "|r"
         else make = "|cffff5959make 0|r" end
         local pct = e.chance and (math.floor(e.chance * 100 + 0.5) .. "%") or "?"
         -- the next color point: orange shows yellow, yellow shows green, green shows grey
@@ -2085,12 +2097,12 @@ local function LevelRedraw()
         ApplyHeight("leveling", 47 + top + (maxed and 90 or 46) + 27, 0, LV_ROW, 0, maxed and math.max(MIN_W, TextWidth("Your skills are at MAX level") * 1.4 + 60) or MIN_W)
     else
         -- widest line: insets 4 + 6, icon and arrow 38, the name (with Best), a gap,
-        -- the columns (52 + 6 + 34 + 6 + 84 + 2), scroll bar 26, inset 4
+        -- the columns (make column + 6 + 34 + 6 + 84 + 2), scroll bar 26, inset 4
         -- a fixed width for this profession: any recipe you know, with the Best tag, fits the list,
         -- and any name or reason fits beside the Sorted button (its left edge, the text, its right edge)
         local plainW = lvl.stableNameW or 0
         local nameW = TextWidth("Best ") + plainW
-        local listW = 4 + 6 + 38 + nameW + NAME_GAP + 184 + 26 + 4
+        local listW = 4 + 6 + 38 + nameW + NAME_GAP + LV.MakeW() + 132 + 26 + 4
         local reasonW = math.max(plainW, lvl.stableReasonW or 0, TextWidth(lvl.createReason:GetText()))
         local fieldW = lvl.ReasonLeft() + reasonW + 14 + 4
         -- the Create bar row: insets, Create All 112, the bag label, arrows, count and Create (22+6+34+34+80)
@@ -2099,6 +2111,7 @@ local function LevelRedraw()
         ApplyHeight("leveling", 47 + top + 42 + lvl.createArea, 8 + 27, LV_ROW, #list, math.max(listW, fieldW))
     end
     UpdateLvlScrollBar()
+    if LV.CharsRefresh then LV.CharsRefresh() end
 end
 LevelRedrawFn = LevelRedraw -- assigns the local declared above
 
@@ -2120,6 +2133,7 @@ local function ApplyTabs()
     end
     lvl:SetShown(lev and true or false)
     if lev then LevelRedraw() else Redraw() end -- each tab sets the panel height to fit its list
+    LV.CharsRefresh()
 end
 function SetTab(name) -- assigns the local declared above
     if not db then return end
@@ -2140,6 +2154,168 @@ lvlSort:SetScript("OnEnter", function(self)
     GameTooltip:Show()
 end)
 lvlSort:SetScript("OnLeave", GameTooltip_Hide)
+-- Characters: every character on this realm with each profession's skill, beside the Leveling tab.
+-- Each character is saved when it logs in or a skill changes, so it shows after one login.
+;(function()
+    local panel = CreateFrame("Frame", nil, lvl, "BackdropTemplate")
+    panel:SetPoint("TOPLEFT", f, "TOPRIGHT", 4, 0)
+    panel:SetBackdrop(PANEL)
+    panel:SetBackdropColor(BG[1], BG[2], BG[3], 0.97)
+    panel:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
+    panel:Hide()
+    f.kpsChars = panel
+    -- every line is a button, so a character's name can open or close its professions
+    local lines = {}
+    local function Line(i)
+        if lines[i] then return lines[i] end
+        local b = CreateFrame("Button", nil, panel)
+        b:SetHeight(14)
+        b:SetPoint("TOPLEFT", 10, -8 - (i - 1) * 14)
+        b:SetPoint("RIGHT", -10, 0)
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        b.text:SetAllPoints()
+        b.text:SetJustifyH("LEFT")
+        b.text:SetWordWrap(false)
+        b:SetScript("OnClick", function(self)
+            if not self.charKey then return end
+            db.charsOpen = db.charsOpen or {}
+            if self.charKey == "*" then -- the heading: open every character, or close them all when all are open
+                for _, key in ipairs(self.allKeys or {}) do db.charsOpen[key] = not self.isOpen end
+            else
+                db.charsOpen[self.charKey] = not self.isOpen
+            end
+            LV.CharsRefresh()
+        end)
+        lines[i] = b
+        return b
+    end
+    -- Legacy: Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring each give one
+    -- point for the whole account at 150, 225 and 300 skill, whichever character gets there first
+    local LEGACY_LIST = { "Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Leatherworking", "Tailoring" }
+    local LEGACY = {}
+    for _, pn in ipairs(LEGACY_LIST) do LEGACY[pn] = true end
+    function LV.LegacyDone(best) return (best >= 150 and 1 or 0) + (best >= 225 and 1 or 0) + (best >= 300 and 1 or 0) end
+    function LV.LegacyText(best)
+        if best >= 300 then return "all 3 done", true end
+        local nextAt = best >= 225 and 300 or best >= 150 and 225 or 150
+        local done = best >= 225 and "150 and 225 done, " or best >= 150 and "150 done, " or ""
+        return done .. "next " .. nextAt .. " (" .. (nextAt - best) .. " to go)", false
+    end
+    -- the button on the Leveling tab that shows or hides the list
+    local btn = CreateFrame("Button", nil, lvl, "BackdropTemplate")
+    btn:SetSize(80, 18)
+    btn:SetPoint("TOPRIGHT", -8, -6)
+    btn:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    btn:SetBackdropColor(0.10, 0.11, 0.14, 1)
+    btn:SetBackdropBorderColor(0.35, 0.35, 0.35, 1)
+    btn.text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    btn.text:SetPoint("CENTER")
+    btn.text:SetText("Characters")
+    LV.charsBtn = btn
+    function LV.SaveChar()
+        if not db or not UnitName then return end
+        local name = UnitName("player")
+        if not name or name == "" then return end
+        local realm = GetRealmName and GetRealmName() or ""
+        local list = {}
+        for _, p in ipairs(LV.AllMyProfessions()) do list[#list + 1] = { n = p.name, s = p.skill, m = p.max } end
+        local class = UnitClass and select(2, UnitClass("player")) -- the file name: DRUID, MAGE...
+        db.chars = db.chars or {}
+        db.chars[realm] = db.chars[realm] or {}
+        db.chars[realm][name] = { class = class, profs = list }
+    end
+    function LV.CharsRefresh()
+        if not db then return end
+        local shown = db.charsShown ~= false
+        btn:SetBackdropBorderColor(shown and GOLD[1] or 0.35, shown and GOLD[2] or 0.35, shown and GOLD[3] or 0.35, 1)
+        if not (shown and lvl:IsShown()) then panel:Hide() else
+            LV.SaveChar() -- your own line is always the latest
+            local me = UnitName and UnitName("player")
+            local realm = GetRealmName and GetRealmName() or ""
+            local all = db.chars and db.chars[realm] or {}
+            local names = {}
+            for n in pairs(all) do names[#names + 1] = n end
+            table.sort(names)
+            local n, w = 0, 0
+            local function add(text, r, g, b, key, open)
+                n = n + 1
+                local line = Line(n)
+                line.text:SetText(text)
+                line.text:SetTextColor(r, g, b)
+                line.charKey, line.isOpen = key, open
+                line:EnableMouse(key ~= nil)
+                line:Show()
+                w = math.max(w, TextWidth(text))
+            end
+            -- Legacy for the account: the best skill any character you've logged into has (every realm),
+            -- and who has it, so you level the leader; a character that passes the leader takes its place
+            local best, who = {}, {}
+            for rname, chars in pairs(db.chars or {}) do
+                for cname, c in pairs(chars) do
+                    local label = rname == realm and cname or (cname .. " (" .. rname .. ")")
+                    for _, p in ipairs(c.profs or {}) do
+                        if LEGACY[p.n] then
+                            if p.s > (best[p.n] or -1) then best[p.n], who[p.n] = p.s, { label }
+                            elseif p.s == best[p.n] then table.insert(who[p.n], label) end
+                        end
+                    end
+                end
+            end
+            local earned = 0
+            for _, pn in ipairs(LEGACY_LIST) do if best[pn] then earned = earned + LV.LegacyDone(best[pn]) end end
+            add("Legacy (account): " .. earned .. " of 18", GOLD[1], GOLD[2], GOLD[3])
+            for _, pn in ipairs(LEGACY_LIST) do
+                if best[pn] then
+                    table.sort(who[pn])
+                    local text, all3 = LV.LegacyText(best[pn])
+                    local line = "   " .. pn .. " " .. best[pn] .. " (" .. table.concat(who[pn], ", ") .. "): " .. text
+                    if all3 then add(line, 0.3, 1, 0.3) else add(line, 0.92, 0.92, 0.92) end
+                else
+                    add("   " .. pn .. ": not started", 0.55, 0.55, 0.55)
+                end
+            end
+            db.charsOpen = db.charsOpen or {}
+            -- the heading opens every character, or closes them all when all are open
+            local keys, allOpen = {}, true
+            for _, name in ipairs(names) do
+                local key = realm .. "-" .. name
+                keys[#keys + 1] = key
+                local o = db.charsOpen[key]
+                if o == nil then o = (name == me) end
+                if not o then allOpen = false end
+            end
+            add("Characters on this realm (click to " .. (allOpen and "close" or "open") .. " all)", GOLD[1], GOLD[2], GOLD[3], "*", allOpen)
+            Line(n).allKeys = keys
+            for _, name in ipairs(names) do
+                local c = all[name]
+                local key = realm .. "-" .. name
+                local open = db.charsOpen[key]
+                if open == nil then open = (name == me) end -- at first only you are open
+                local cc = RAID_CLASS_COLORS and c.class and RAID_CLASS_COLORS[c.class]
+                add((open and "- " or "+ ") .. name, cc and cc.r or 1, cc and cc.g or 1, cc and cc.b or 1, key, open)
+                if open then
+                    if #(c.profs or {}) == 0 then add("     no professions", 0.55, 0.55, 0.55) end
+                    for _, p in ipairs(c.profs or {}) do add("     " .. p.n .. "  " .. p.s .. " / " .. p.m, 0.92, 0.92, 0.92) end
+                end
+            end
+            for i = n + 1, #lines do lines[i]:Hide() end
+            panel:SetSize(math.max(160, w + 24), 8 + n * 14 + 10)
+            panel:Show()
+        end
+        if cmp:IsShown() and cmp.res then ShowCompare(cmp.res) end -- the popup moves with the list
+    end
+    btn:SetScript("OnClick", function()
+        db.charsShown = (db.charsShown == false)
+        LV.CharsRefresh()
+    end)
+    btn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Characters")
+        GameTooltip:AddLine("Show or hide each of your characters on this realm with their profession skills (click a name to open or close it), and the account's Legacy progress: Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring each give one point for the whole account at 150, 225 and 300. A character counts after logging in once.", 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", GameTooltip_Hide)
+end)() -- Characters block
 searchTab:SetScript("OnClick", function() SetTab("search") end)
 levelTab:SetScript("OnClick", function() SetTab("leveling") end)
 levelTab:SetScript("OnEnter", function(self)
@@ -2220,7 +2396,7 @@ local tradeOpen = false -- a Professions window is open
 local ev = CreateFrame("Frame")
 for _, e in ipairs({ "ADDON_LOADED", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE",
     "TRADE_SKILL_DATA_SOURCE_CHANGED", "GET_ITEM_INFO_RECEIVED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
-    "TRADE_SKILL_FAVORITES_CHANGED", "BAG_UPDATE_DELAYED" }) do
+    "TRADE_SKILL_FAVORITES_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_ENTERING_WORLD" }) do
     pcall(ev.RegisterEvent, ev, e) -- an event this client doesn't have is skipped
 end
 ev:SetScript("OnEvent", function(_, event, arg1, arg2)
@@ -2261,7 +2437,10 @@ ev:SetScript("OnEvent", function(_, event, arg1, arg2)
             end
             Queue()
         end
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        LV.SaveChar() -- this character's professions, for the Characters list on every character
     elseif event == "PLAYER_LEVEL_UP" or event == "SKILL_LINES_CHANGED" then
+        LV.SaveChar()
         wipe(cache) -- usable items change with level and new armor skills
         wipe(wearCache)
         if f:IsShown() then Queue() end

@@ -53,7 +53,7 @@ Items that need a profession skill show it in the popup: "Needs Blacksmithing 21
 
 Click **Leveling** at the top of the panel (or type `/kps level`).
 
-- **Your professions:** each profession with your skill, the rank cap, and how many of your recipes still give skill. When you reach a rank cap, it says which rank to train next (Journeyman, Expert, Artisan).
+- **Your professions:** each profession with your skill, the rank cap, and how many of your recipes still give skill. When you reach a rank cap, it says which rank to train next (Journeyman, Expert, Artisan). Herbalism, Mining and Skinning say **levels by gathering** when no recipe gives skill.
 - **Craft next:** for the profession you have open, your learned recipes that still give skill points. Each row shows the skill-up arrow, how many you can make (**make 3**), or could make with your bank (**bank 2**), the chance of a skill point in the arrow's color, and where the recipe changes color next, for example `yellow at 120` (dimmed, for information only).
 - **Sorted:** click to switch between **Best value** (the most expected skill points for the fewest materials; the best one is tagged **Best**) and **Color**. Recipes you can make now are always listed first.
 - **Color levels:** Blacksmithing knows where every recipe turns yellow, green and grey. Other professions learn the levels as you level them, so their chances fill in over time.
@@ -66,6 +66,14 @@ Click a recipe in the list, then click **Create All**, or pick a count and click
 - Before crafting, it checks that you're not in combat, the station and tools the recipe needs, your materials and your bag space. When you can't craft, the buttons grey out and the line beside **Sorted** says why, for example `Requires: Anvil`, `Not enough materials` or `Bags full`.
 - It never makes more than fits in your bags. When bag space is the limit, the line says `Bag room for 5` and Create All stops there.
 - **Bag Space: N remaining** shows your free bag slots: green, orange at 3 or fewer, red when full. It flashes 3 times when it turns orange, then once for each slot used with 2 or 1 left.
+
+### Characters list
+
+Click **Characters** at the top right of the Leveling tab to show or hide a list beside the panel.
+
+- **Legacy (account):** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring each give one Legacy point for the whole account at 150, 225 and 300 skill. Each line shows the account's best skill and which character has it, for example `Blacksmithing 150 (Syzmic): 150 done, next 225 (75 to go)`, so you know which character to level. When another character passes the leader, it takes the line. The heading counts the points earned, for example `1 of 18`, and professions no character has yet show as not started.
+- **Characters on this realm:** sorted by name, each with its professions and skill, for example `Tailoring  91 / 150`. Click a name to open or close it, or click the heading to open or close them all.
+- A character shows up after logging in once. The list can't read the game's Legacy window; it works from the skills it has seen.
 
 ## Another player's profession
 

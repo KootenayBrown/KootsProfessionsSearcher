@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.1
+
+Changes for v1.3.1
+
+New: Characters list
+- On the Leveling tab, the Characters button shows every character on this realm with each profession's skill, in a list beside the panel, sorted by name. Click a name to open or close it, or the heading to open or close them all. A character shows up after logging in once.
+- Legacy: for Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring, the list shows the account's best skill and which character has it, which of the 150, 225 and 300 Legacy points are done, how far the next one is, and the points earned out of 18. Professions no character has yet show as not started.
+
+Changes
+- Herbalism, Mining and Skinning say "levels by gathering" when no recipe gives skill, instead of "nothing gives skill".
+
+Fixes
+- Leveling tab: big counts like "make 100" or "bank 1250" now show in full instead of being cut off.
+
 ## 1.3.0
 
 Changes for v1.3.0
