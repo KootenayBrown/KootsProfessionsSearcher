@@ -69,7 +69,7 @@ Click a recipe in the list, then click **Create All**, or pick a count and click
 
 ### Characters list
 
-Click **Characters** at the top right of the Leveling tab to show or hide a list beside the panel.
+Click **Legacy Points** at the top right of the Leveling tab to show or hide a list beside the panel.
 
 - **Legacy (account):** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring each give one Legacy point for the whole account at 150, 225 and 300 skill. Each line shows the account's best skill and which character has it, for example `Blacksmithing 150 (Syzmic): 150 done, next 225 (75 to go)`, so you know which character to level. When another character passes the leader, it takes the line. The heading counts the points earned, for example `1 of 18`, and professions no character has yet show as not started.
 - **Characters on this realm:** sorted by name, each with its professions and skill, for example `Tailoring  91 / 150`. Click a name to open or close it, or click the heading to open or close them all.

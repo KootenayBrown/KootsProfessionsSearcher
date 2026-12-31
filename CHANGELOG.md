@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.2
+
+Changes for v1.3.2
+
+Fixes
+- The Characters button is now called Legacy Points, and no longer shows a tooltip that covered the list.
+
 ## 1.3.1
 
 Changes for v1.3.1

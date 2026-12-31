@@ -2203,14 +2203,14 @@ lvlSort:SetScript("OnLeave", GameTooltip_Hide)
     end
     -- the button on the Leveling tab that shows or hides the list
     local btn = CreateFrame("Button", nil, lvl, "BackdropTemplate")
-    btn:SetSize(80, 18)
+    btn:SetSize(math.max(80, math.ceil(TextWidth("Legacy Points")) + 16), 18) -- fits its label
     btn:SetPoint("TOPRIGHT", -8, -6)
     btn:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
     btn:SetBackdropColor(0.10, 0.11, 0.14, 1)
     btn:SetBackdropBorderColor(0.35, 0.35, 0.35, 1)
     btn.text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     btn.text:SetPoint("CENTER")
-    btn.text:SetText("Characters")
+    btn.text:SetText("Legacy Points")
     LV.charsBtn = btn
     function LV.SaveChar()
         if not db or not UnitName then return end
@@ -2308,13 +2308,7 @@ lvlSort:SetScript("OnLeave", GameTooltip_Hide)
         db.charsShown = (db.charsShown == false)
         LV.CharsRefresh()
     end)
-    btn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine("Characters")
-        GameTooltip:AddLine("Show or hide each of your characters on this realm with their profession skills (click a name to open or close it), and the account's Legacy progress: Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring each give one point for the whole account at 150, 225 and 300. A character counts after logging in once.", 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    btn:SetScript("OnLeave", GameTooltip_Hide)
+    -- no tooltip: the button says what it does, and the list explains itself
 end)() -- Characters block
 searchTab:SetScript("OnClick", function() SetTab("search") end)
 levelTab:SetScript("OnClick", function() SetTab("leveling") end)
