@@ -1129,6 +1129,65 @@ cmpClose:SetScript("OnClick", function() Unpin() end)
 cmpClose:Hide()
 cmp:SetScript("OnHide", function() pinned = nil cmp.res = nil end)
 
+-- Plan: "Plan: [<] [10] [>] crafts" under the materials of a pinned popup. The count is kept per recipe.
+;(function()
+    local plan = CreateFrame("Frame", nil, cmp)
+    plan:SetSize(150, 18)
+    plan:Hide()
+    local box = CreateFrame("EditBox", nil, plan, "InputBoxTemplate")
+    box:SetSize(34, 16)
+    box:SetPoint("LEFT", 26, 0)
+    box:SetAutoFocus(false)
+    box:SetNumeric(true)
+    box:SetJustifyH("CENTER")
+    box:SetMaxLetters(3)
+    local function arrow(dir)
+        local b = CreateFrame("Button", nil, plan)
+        b:SetSize(20, 20)
+        local base = dir < 0 and "Interface\\Buttons\\UI-SpellbookIcon-PrevPage-" or "Interface\\Buttons\\UI-SpellbookIcon-NextPage-"
+        b:SetNormalTexture(base .. "Up")
+        b:SetPushedTexture(base .. "Down")
+        b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+        return b
+    end
+    local dec, inc = arrow(-1), arrow(1)
+    dec:SetPoint("RIGHT", box, "LEFT", -6, 0)
+    inc:SetPoint("LEFT", box, "RIGHT", 2, 0)
+    local word = plan:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    word:SetPoint("LEFT", inc, "RIGHT", 4, 0)
+    word:SetText("crafts")
+    plan.box = box
+    function plan.Get(recipeID) return (db and db.planCount and db.planCount[recipeID]) or 1 end
+    function plan.Set(n)
+        local res = cmp.res
+        if not (res and db) then return end
+        n = math.max(1, math.min(999, math.floor(tonumber(n) or 1)))
+        db.planCount = db.planCount or {}
+        db.planCount[res.recipeID] = n
+        box:SetText(tostring(n))
+        box:ClearFocus()
+        ShowCompare(res)
+    end
+    dec:SetScript("OnClick", function() if cmp.res then plan.Set(plan.Get(cmp.res.recipeID) - (IsShiftKeyDown() and 10 or 1)) end end)
+    inc:SetScript("OnClick", function() if cmp.res then plan.Set(plan.Get(cmp.res.recipeID) + (IsShiftKeyDown() and 10 or 1)) end end)
+    box:SetScript("OnEnterPressed", function(self) plan.Set(self:GetText()) end)
+    box:SetScript("OnEditFocusLost", function(self) if cmp.res and tonumber(self:GetText()) ~= plan.Get(cmp.res.recipeID) then plan.Set(self:GetText()) end end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    cmp.plan = plan
+    -- a line between the item's stats and its materials
+    local sep = cmp:CreateTexture(nil, "ARTWORK")
+    sep:SetHeight(1)
+    sep:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.45)
+    sep:Hide()
+    cmp.sep = sep
+    -- a line above Plan, too
+    local sep2 = cmp:CreateTexture(nil, "ARTWORK")
+    sep2:SetHeight(1)
+    sep2:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.45)
+    sep2:Hide()
+    cmp.sep2 = sep2
+end)() -- Plan controls
+
 ----------------------------------------------------------------------
 -- Materials: what a recipe needs, what you have (bags, and bank from
 -- anywhere), and clicking one searches the Auction House for it.
@@ -1298,8 +1357,13 @@ function ShowCompare(res) -- assigns the local declared above
     -- Materials: have / need. Green: enough in your bags. Yellow: enough with your bank. Red: short.
     local mats = Materials(res.recipeID)
     local loading = false
+    cmp.sep:Hide()
     if #mats > 0 then
         add(" ")
+        cmp.sep:ClearAllPoints() -- the line sits in the gap above Materials
+        cmp.sep:SetPoint("TOPLEFT", cmp, "TOPLEFT", 10, -8 - (n - 1) * 14 - 7)
+        cmp.sep:SetPoint("TOPRIGHT", cmp, "TOPRIGHT", -10, -8 - (n - 1) * 14 - 7)
+        cmp.sep:Show()
         add("Materials (have / need):", GOLD[1], GOLD[2], GOLD[3])
         local makes = Makes()
         for _, m in ipairs(mats) do
@@ -1328,9 +1392,65 @@ function ShowCompare(res) -- assigns the local declared above
             b:SetShown(isPinned)
         end
     end
+    -- Plan (pinned popups): what you need for N crafts, what to buy, and how to make what you make yourself
+    local plan = cmp.plan
+    plan:Hide()
+    cmp.sep2:Hide()
+    if isPinned and #mats > 0 then
+        local count = plan.Get(res.recipeID)
+        add(" ")
+        cmp.sep2:ClearAllPoints() -- a line in the gap above Plan, with room around the count box
+        cmp.sep2:SetPoint("TOPLEFT", cmp, "TOPLEFT", 10, -8 - (n - 1) * 14 - 7)
+        cmp.sep2:SetPoint("TOPRIGHT", cmp, "TOPRIGHT", -10, -8 - (n - 1) * 14 - 7)
+        cmp.sep2:Show()
+        add(" ")
+        add("Plan:", GOLD[1], GOLD[2], GOLD[3])
+        plan:ClearAllPoints()
+        plan:SetPoint("LEFT", cmpLines[n], "LEFT", 30, 0)
+        if not plan.box:HasFocus() then plan.box:SetText(tostring(count)) end
+        plan:Show()
+        add(" ") -- room under the count box
+        local byItem = {}
+        if not viewingOther then for _, rec in ipairs(snap.list) do if rec.learned then byItem[rec.itemID] = rec.recipeID end end end
+        local function right(text, good)
+            local rt = cmpRight[n]
+            rt:SetText(text)
+            if good then rt:SetTextColor(0.3, 1, 0.3) else rt:SetTextColor(1, 0.35, 0.35) end
+            rt:Show()
+            cmpLines[n]:SetPoint("RIGHT", rt, "LEFT", -6, 0)
+        end
+        add("Mats", GOLD[1], GOLD[2], GOLD[3]) -- headings over the materials and their quantities
+        right("QTY", true)
+        cmpRight[n]:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        for _, m in ipairs(mats) do
+            local name = GetItemInfo(m.itemID)
+            local have = GetCount(m.itemID, true) or GetCount(m.itemID) or 0 -- bags and bank
+            local need = m.need * count
+            local buy = math.max(0, need - have)
+            add("  " .. (name or "Loading..."), 0.92, 0.92, 0.92)
+            if buy == 0 then right("need " .. need .. ", have it", true) else right("need " .. need .. ", buy " .. buy, false) end
+            local b = MatButton(n)
+            b.itemID, b.name = m.itemID, name
+            b:Show()
+            -- something you make: what to buy to make the rest yourself
+            local sub = buy > 0 and byItem[m.itemID]
+            if sub and sub ~= res.recipeID then
+                for _, r in ipairs(Materials(sub)) do
+                    local rname = GetItemInfo(r.itemID)
+                    local rneed = r.need * buy
+                    local rbuy = math.max(0, rneed - (GetCount(r.itemID, true) or GetCount(r.itemID) or 0))
+                    add("      or make from " .. (rname or "Loading..."), 0.6, 0.6, 0.6)
+                    if rbuy == 0 then right("need " .. rneed .. ", have it", true) else right("need " .. rneed .. ", buy " .. rbuy, false) end
+                    local rb = MatButton(n)
+                    rb.itemID, rb.name = r.itemID, rname
+                    rb:Show()
+                end
+            end
+        end
+    end
     add(" ")
     if isPinned then
-        add(#mats > 0 and "Click a material to search the AH." or "Pinned. Click X to close.", 0.6, 0.8, 1)
+        add(#mats > 0 and "Open AH search, click a material to search AH." or "Pinned. Click X to close.", 0.6, 0.8, 1)
     else
         add("Click: open this recipe and pin this.", 0.6, 0.6, 0.6)
     end
@@ -1339,11 +1459,18 @@ function ShowCompare(res) -- assigns the local declared above
     for i = 1, n do if not cmpRight[i]:IsShown() then cmpLines[i]:SetPoint("RIGHT", cmp, "RIGHT", -10, 0) end end
     cmpClose:SetShown(isPinned)
     cmp:EnableMouse(isPinned and true or false)
+    -- the width fits the longest line (its text, plus the count on the right), 230 to 460
+    local w = 0
+    for i = 1, n do
+        local lw = TextWidth(cmpLines[i]:GetText() or "")
+        if cmpRight[i]:IsShown() then lw = lw + 12 + TextWidth(cmpRight[i]:GetText() or "") end
+        w = math.max(w, lw)
+    end
+    if plan:IsShown() then w = math.max(w, 180) end -- "Plan:" and its count box
+    cmp:SetWidth(math.max(230, math.min(460, math.ceil(w) + 24)))
     cmp:SetHeight(16 + n * 14)
     cmp:ClearAllPoints()
-    -- beside the panel, or past the Characters list when that shows on the Leveling tab
-    local beside = (f.kpsChars and f.kpsChars:IsVisible()) and f.kpsChars or f
-    cmp:SetPoint("TOPLEFT", beside, "TOPRIGHT", 4, 0)
+    cmp:SetPoint("TOPLEFT", f, "TOPRIGHT", 4, 0)
     cmp.res = res
     cmp:Show()
     if loading and (res.matTries or 0) < 20 then -- item names still coming from the server: try again shortly
@@ -2154,35 +2281,65 @@ lvlSort:SetScript("OnEnter", function(self)
     GameTooltip:Show()
 end)
 lvlSort:SetScript("OnLeave", GameTooltip_Hide)
--- Characters: every character on this realm with each profession's skill, beside the Leveling tab.
--- Each character is saved when it logs in or a skill changes, so it shows after one login.
+-- Legacy Points: the account's Legacy progress and every character on this realm with each profession's
+-- skill, shown on top of the Leveling tab until closed. Each character is saved when it logs in or a skill
+-- changes, so it shows after one login.
 ;(function()
     local panel = CreateFrame("Frame", nil, lvl, "BackdropTemplate")
-    panel:SetPoint("TOPLEFT", f, "TOPRIGHT", 4, 0)
+    panel:SetPoint("TOPLEFT", lvl, "TOPLEFT", 0, 0)
+    panel:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 28)
+    panel:SetFrameLevel((lvl:GetFrameLevel() or 1) + 30) -- over the Leveling list and the Create bar
     panel:SetBackdrop(PANEL)
-    panel:SetBackdropColor(BG[1], BG[2], BG[3], 0.97)
+    panel:SetBackdropColor(BG[1], BG[2], BG[3], 1)
     panel:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
+    panel:EnableMouse(true)
     panel:Hide()
     f.kpsChars = panel
+    local isOpen = false -- starts closed every time: it's a quick look
+    local openChars = {} -- characters opened this time; every character starts closed each time
+    -- the lines scroll, with a scroll bar when they don't all fit (like the Leveling list)
+    local sc = CreateFrame("ScrollFrame", "KootsProfessionsSearcherLegacyScroll", panel, "UIPanelScrollFrameTemplate")
+    sc:SetPoint("TOPLEFT", 4, -4)
+    sc:SetPoint("BOTTOMRIGHT", -26, 34)
+    local content = CreateFrame("Frame", nil, sc)
+    content:SetSize(300, 1)
+    sc:SetScrollChild(content)
+    panel.scroll = sc
+    local function Bar()
+        local bar = sc.ScrollBar
+        if type(bar) ~= "table" then bar = _G["KootsProfessionsSearcherLegacyScrollScrollBar"] end
+        if type(bar) == "table" and type(bar.SetShown) == "function" then return bar end
+    end
+    -- a Close button at the bottom, away from the panel's own X
+    local close = CreateFrame("Button", nil, panel, "BackdropTemplate")
+    close:SetSize(70, 20)
+    close:SetPoint("BOTTOMRIGHT", -8, 8)
+    close:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    close:SetBackdropColor(0.10, 0.11, 0.14, 1)
+    close:SetBackdropBorderColor(GOLD[1], GOLD[2], GOLD[3], 1)
+    close.text = close:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    close.text:SetPoint("CENTER")
+    close.text:SetText("Close")
+    close:SetScript("OnClick", function() isOpen = false LevelRedraw() end) -- the Leveling list's height comes back
+    panel.close = close
     -- every line is a button, so a character's name can open or close its professions
     local lines = {}
     local function Line(i)
         if lines[i] then return lines[i] end
-        local b = CreateFrame("Button", nil, panel)
+        local b = CreateFrame("Button", nil, content)
         b:SetHeight(14)
-        b:SetPoint("TOPLEFT", 10, -8 - (i - 1) * 14)
-        b:SetPoint("RIGHT", -10, 0)
+        b:SetPoint("TOPLEFT", 6, -4 - (i - 1) * 14)
+        b:SetPoint("RIGHT", content, "RIGHT", -2, 0)
         b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         b.text:SetAllPoints()
         b.text:SetJustifyH("LEFT")
         b.text:SetWordWrap(false)
         b:SetScript("OnClick", function(self)
             if not self.charKey then return end
-            db.charsOpen = db.charsOpen or {}
             if self.charKey == "*" then -- the heading: open every character, or close them all when all are open
-                for _, key in ipairs(self.allKeys or {}) do db.charsOpen[key] = not self.isOpen end
+                for _, key in ipairs(self.allKeys or {}) do openChars[key] = not self.isOpen or nil end
             else
-                db.charsOpen[self.charKey] = not self.isOpen
+                openChars[self.charKey] = not self.isOpen or nil
             end
             LV.CharsRefresh()
         end)
@@ -2207,10 +2364,11 @@ lvlSort:SetScript("OnLeave", GameTooltip_Hide)
     btn:SetPoint("TOPRIGHT", -8, -6)
     btn:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
     btn:SetBackdropColor(0.10, 0.11, 0.14, 1)
-    btn:SetBackdropBorderColor(0.35, 0.35, 0.35, 1)
+    btn:SetBackdropBorderColor(0.2, 1, 0.2, 1) -- bright green
     btn.text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     btn.text:SetPoint("CENTER")
     btn.text:SetText("Legacy Points")
+    btn.text:SetTextColor(0.2, 1, 0.2)
     LV.charsBtn = btn
     function LV.SaveChar()
         if not db or not UnitName then return end
@@ -2226,9 +2384,8 @@ lvlSort:SetScript("OnLeave", GameTooltip_Hide)
     end
     function LV.CharsRefresh()
         if not db then return end
-        local shown = db.charsShown ~= false
-        btn:SetBackdropBorderColor(shown and GOLD[1] or 0.35, shown and GOLD[2] or 0.35, shown and GOLD[3] or 0.35, 1)
-        if not (shown and lvl:IsShown()) then panel:Hide() else
+        if not lvl:IsShown() then isOpen = false end -- Search tab or a closed panel closes it
+        if not isOpen then panel:Hide() else
             LV.SaveChar() -- your own line is always the latest
             local me = UnitName and UnitName("player")
             local realm = GetRealmName and GetRealmName() or ""
@@ -2236,16 +2393,11 @@ lvlSort:SetScript("OnLeave", GameTooltip_Hide)
             local names = {}
             for n in pairs(all) do names[#names + 1] = n end
             table.sort(names)
-            local n, w = 0, 0
+            local rows = {}
+            local n = 0
             local function add(text, r, g, b, key, open)
                 n = n + 1
-                local line = Line(n)
-                line.text:SetText(text)
-                line.text:SetTextColor(r, g, b)
-                line.charKey, line.isOpen = key, open
-                line:EnableMouse(key ~= nil)
-                line:Show()
-                w = math.max(w, TextWidth(text))
+                rows[n] = { text = text, r = r, g = g, b = b, key = key, open = open }
             end
             -- Legacy for the account: the best skill any character you've logged into has (every realm),
             -- and who has it, so you level the leader; a character that passes the leader takes its place
@@ -2274,23 +2426,20 @@ lvlSort:SetScript("OnLeave", GameTooltip_Hide)
                     add("   " .. pn .. ": not started", 0.55, 0.55, 0.55)
                 end
             end
-            db.charsOpen = db.charsOpen or {}
             -- the heading opens every character, or closes them all when all are open
-            local keys, allOpen = {}, true
+            local keys, allOpen = {}, #names > 0
             for _, name in ipairs(names) do
                 local key = realm .. "-" .. name
                 keys[#keys + 1] = key
-                local o = db.charsOpen[key]
-                if o == nil then o = (name == me) end
-                if not o then allOpen = false end
+                if not openChars[key] then allOpen = false end
             end
+            add(" ", 1, 1, 1) -- a blank line between Legacy and the characters
             add("Characters on this realm (click to " .. (allOpen and "close" or "open") .. " all)", GOLD[1], GOLD[2], GOLD[3], "*", allOpen)
-            Line(n).allKeys = keys
+            rows[n].allKeys = keys
             for _, name in ipairs(names) do
                 local c = all[name]
                 local key = realm .. "-" .. name
-                local open = db.charsOpen[key]
-                if open == nil then open = (name == me) end -- at first only you are open
+                local open = openChars[key] and true or false
                 local cc = RAID_CLASS_COLORS and c.class and RAID_CLASS_COLORS[c.class]
                 add((open and "- " or "+ ") .. name, cc and cc.r or 1, cc and cc.g or 1, cc and cc.b or 1, key, open)
                 if open then
@@ -2298,15 +2447,39 @@ lvlSort:SetScript("OnLeave", GameTooltip_Hide)
                     for _, p in ipairs(c.profs or {}) do add("     " .. p.n .. "  " .. p.s .. " / " .. p.m, 0.92, 0.92, 0.92) end
                 end
             end
+            for i = 1, n do
+                local r, line = rows[i], Line(i)
+                line.text:SetText(r.text)
+                line.text:SetTextColor(r.r, r.g, r.b)
+                line.charKey, line.isOpen, line.allKeys = r.key, r.open, r.allKeys
+                line:EnableMouse(r.key ~= nil)
+                line:Show()
+            end
             for i = n + 1, #lines do lines[i]:Hide() end
-            panel:SetSize(math.max(160, w + 24), 8 + n * 14 + 10)
             panel:Show()
+            -- the lines' area: the panel's height less the tab's top, the footer and the Close button
+            -- the panel grows to fit the list, up to the Professions window's height; past that it scrolls
+            local want = 47 + 4 + n * 14 + 8 + 34 + 28
+            local pf = ProfessionsFrame
+            local maxH = (pf and pf.IsShown and pf:IsShown() and pf:GetHeight()) or ScreenMax()
+            local h = math.floor(math.max(200, math.min(maxH, want)) + 0.5)
+            if math.abs((f:GetHeight() or 0) - h) >= 1 then f:SetHeight(h) end
+            local areaH = math.max(14, h - 47 - 28 - 4 - 34)
+            content:SetWidth(math.max(1, (f:GetWidth() or 330) - 8 - 4 - 26))
+            content:SetHeight(n * 14 + 8)
+            local fits = n * 14 + 8 <= areaH
+            if fits then sc:SetVerticalScroll(0) end
+            local bar = Bar()
+            if bar then bar:SetShown(not fits) end
+            panel.rows, panel.fits = n, fits
         end
-        if cmp:IsShown() and cmp.res then ShowCompare(cmp.res) end -- the popup moves with the list
     end
+    f:HookScript("OnHide", function() isOpen = false panel:Hide() end) -- closing the panel closes it
     btn:SetScript("OnClick", function()
-        db.charsShown = (db.charsShown == false)
-        LV.CharsRefresh()
+        isOpen = not isOpen
+        wipe(openChars) -- every character starts closed
+        sc:SetVerticalScroll(0)
+        LevelRedraw() -- draws the list, then this on top at its own height
     end)
     -- no tooltip: the button says what it does, and the list explains itself
 end)() -- Characters block
@@ -2380,6 +2553,9 @@ function ApplySize() -- assigns the local declared above
     -- settings from 1.3.0 test builds: the width now sets itself
     db.size, db.sizeLocked, db.width = nil, nil, nil
     db.lvlMakeFirst = nil -- the "Can make first" check box is gone: recipes you can make always come first
+    db.cmpWidth = nil -- 1.3.3 test builds: the popup's width now fits its lines
+    db.charsShown = nil -- the Legacy Points list no longer stays open: it starts closed
+    db.charsOpen = nil -- and every character in it starts closed
 end
 end)() -- size block
 

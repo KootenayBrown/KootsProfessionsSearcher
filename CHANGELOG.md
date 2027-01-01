@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.3
+
+Changes for v1.3.3
+
+New: Plan
+- A pinned recipe popup has a Plan section under Materials (have / need): set how many you want to make, and it shows each material's total need and how many to buy, counting your bags and bank.
+- For materials you make yourself, it also shows what to make them from and how much of that to buy.
+
+Changes
+- The popup has more room: lines separate the item's stats, its materials and the Plan.
+- The popup's width fits its longest line, so nothing is cut off.
+- The Legacy Points list opens on top of the Leveling tab instead of beside the panel, so the windows stay narrow. Every character starts closed each time, and the panel grows as you open characters, up to the Professions window's height; past that a scroll bar shows. Close it with its Close button or the Legacy Points button (now bright green).
+- The recipe popup's footer reads "Open AH search, click a material to search AH."
+
 ## 1.3.2
 
 Changes for v1.3.2

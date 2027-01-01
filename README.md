@@ -49,6 +49,12 @@ The panel's width fits the longest recipe name. Drag the bottom-right corner to 
 
 Items that need a profession skill show it in the popup: "Needs Blacksmithing 215" plus whether you have it. In someone else's window it also says whether you have that profession (and your skill if you do) and shows the crafter's skill, for example "Holy Frostnugget: Blacksmithing 300".
 
+### Plan
+
+Click a result to pin its popup. Under **Materials (have / need)**, **Plan** has a count box: type or click the arrows (Shift-click for 10) to set how many you want to make. Under the **Mats** and **QTY** headings, for that many crafts, each material shows what you need and how many to buy, counting your bags and bank, for example `need 70, buy 67`. Materials you make yourself also show what to make them from and how much of that to buy. The count is remembered for each recipe.
+
+Lines separate the item's stats, its materials and the Plan, and the popup's width fits its longest line.
+
 ## Leveling tab
 
 Click **Leveling** at the top of the panel (or type `/kps level`).
@@ -69,7 +75,7 @@ Click a recipe in the list, then click **Create All**, or pick a count and click
 
 ### Characters list
 
-Click **Legacy Points** at the top right of the Leveling tab to show or hide a list beside the panel.
+Click **Legacy Points** at the top right of the Leveling tab to open a list on top of the tab. Every character starts closed each time. The panel grows as you open characters, up to the Professions window's height, and past that a scroll bar shows. Close it with its **Close** button or the Legacy Points button; it also closes when you switch to Search or close the panel.
 
 - **Legacy (account):** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking and Tailoring each give one Legacy point for the whole account at 150, 225 and 300 skill. Each line shows the account's best skill and which character has it, for example `Blacksmithing 150 (Syzmic): 150 done, next 225 (75 to go)`, so you know which character to level. When another character passes the leader, it takes the line. The heading counts the points earned, for example `1 of 18`, and professions no character has yet show as not started.
 - **Characters on this realm:** sorted by name, each with its professions and skill, for example `Tailoring  91 / 150`. Click a name to open or close it, or click the heading to open or close them all.
